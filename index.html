@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>방사몰 주문제작 견적</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/webfontworld/gmarket/GmarketSans.css">
+<style>
+  :root{
+    --yellow:#FFD42F; --black:#0C0C0C; --orange:#FC5230;
+    --bg:#F6F5F1; --card:#FFFFFF; --line:#E4E2DA; --text:#0C0C0C; --muted:#6B6A64;
+    --ok:#0C0C0C; --warn:#B3360F; --warn-bg:#FFF1EC;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"GmarketSans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--text); font-size:16px; line-height:1.45;
+    -webkit-text-size-adjust:100%;
+  }
+  header{
+    background:var(--black); color:#fff; padding:14px 18px;
+    display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:5;
+  }
+  .logo{background:var(--yellow); color:var(--black); font-weight:700; padding:4px 9px; border-radius:6px; font-size:15px; letter-spacing:-.2px}
+  header h1{font-size:16px; font-weight:500; margin:0}
+  main{max-width:1040px; margin:0 auto; padding:16px 14px 140px}
+  .layout{display:grid; gap:14px}
+  @media (min-width:900px){
+    .layout{grid-template-columns:minmax(0,1fr) 340px; align-items:start}
+    .summary{position:sticky; top:72px}
+    main{padding-bottom:40px}
+  }
+  section.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px}
+  .step{display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:15px; font-weight:700}
+  .step b{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--yellow); font-size:13px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    font:inherit; font-size:14px; border:1.5px solid var(--line); background:#fff; color:var(--text);
+    padding:9px 13px; border-radius:999px; cursor:pointer; min-height:42px;
+  }
+  .chip:hover{border-color:#bdbab0}
+  .chip[aria-pressed="true"]{background:var(--black); border-color:var(--black); color:#fff}
+  .chip:focus-visible,.field input:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
+  .sub{margin-top:14px}
+  .label{font-size:13px; color:var(--muted); margin:0 0 7px}
+  .dims{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .field input{
+    width:100%; font:inherit; font-size:20px; padding:12px 44px 12px 12px; border:1.5px solid var(--line);
+    border-radius:10px; background:#fff; color:var(--text);
+  }
+  .field{position:relative}
+  .field .unit{position:absolute; right:12px; bottom:15px; color:var(--muted); font-size:14px}
+  .field input.text{font-size:16px; padding-right:12px}
+  .qty{display:flex; align-items:center; gap:0; border:1.5px solid var(--line); border-radius:10px; width:max-content; background:#fff}
+  .qty button{font:inherit; font-size:20px; width:46px; height:46px; border:0; background:none; cursor:pointer; color:var(--text)}
+  .qty input{width:56px; text-align:center; font:inherit; font-size:18px; border:0; padding:0; background:none; color:var(--text)}
+  .opt{margin-top:16px}
+  .opt:first-child{margin-top:0}
+  .opt .label .need{color:var(--orange)}
+  .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
+  .empty{color:var(--muted); font-size:14px; margin:0}
+  /* 요약 (가격) */
+  .summary{background:var(--black); color:#fff; border-radius:var(--radius); padding:18px}
+  .summary .name{font-size:14px; color:#cfcfcf; margin:0 0 4px}
+  .summary .size{font-size:13px; color:#a9a9a9; margin:0 0 14px}
+  .price-row{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:4px 0}
+  .price-row span{font-size:14px; color:#cfcfcf}
+  .price-row strong{font-size:18px; font-weight:500}
+  .total{border-top:1px solid #333; margin-top:12px; padding-top:12px}
+  .total strong{font-size:28px; color:var(--yellow); font-weight:700}
+  .msg{font-size:15px; margin:6px 0 0; color:#fff}
+  .msg.bad{background:var(--orange); color:#fff; padding:10px 12px; border-radius:10px}
+  .meta{font-size:12px; color:#9a9a9a; margin:12px 0 0}
+  .note{font-size:12px; color:#9a9a9a; margin:10px 0 0}
+  .loading{opacity:.55; transition:opacity .15s}
+  /* 모바일 아래 고정 막대 */
+  .bar{display:none}
+  @media (max-width:899px){
+    .summary{display:none}
+    .bar{
+      display:block; position:fixed; left:0; right:0; bottom:0; z-index:6;
+      background:var(--black); color:#fff; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+      box-shadow:0 -4px 18px rgba(0,0,0,.18);
+    }
+    .bar .top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+    .bar .lbl{font-size:13px; color:#cfcfcf}
+    .bar .amt{font-size:24px; font-weight:700; color:var(--yellow)}
+    .bar .sub2{font-size:12px; color:#a9a9a9; margin-top:2px}
+    .bar .msg{margin:0; font-size:14px}
+    .bar .msg.bad{padding:8px 10px}
+  }
+  .err-box{background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:12px; font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">방사몰</span>
+  <h1>주문제작 견적</h1>
+</header>
+
+<main>
+  <div class="layout">
+    <div>
+      <section class="card" id="sec-product">
+        <p class="step"><b>1</b>제품 고르기</p>
+        <div class="chips" id="cats" role="group" aria-label="분류"><p class="empty">제품 목록을 불러오는 중…</p></div>
+        <div class="sub" id="models-wrap" hidden>
+          <p class="label">모델</p>
+          <div class="chips" id="models" role="group" aria-label="모델"></div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-size" style="margin-top:14px">
+        <p class="step"><b>2</b>치수·수량</p>
+        <div class="dims">
+          <label class="field"><p class="label">가로</p>
+            <input id="w" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="가로 (mm)"><span class="unit">mm</span></label>
+          <label class="field"><p class="label">세로</p>
+            <input id="h" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="세로 (mm)"><span class="unit">mm</span></label>
+        </div>
+        <div class="sub">
+          <p class="label">수량</p>
+          <div class="qty">
+            <button type="button" id="qminus" aria-label="수량 줄이기">−</button>
+            <input id="q" inputmode="numeric" value="1" aria-label="수량">
+            <button type="button" id="qplus" aria-label="수량 늘리기">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-opt" style="margin-top:14px">
+        <p class="step"><b>3</b>옵션</p>
+        <div id="opts"><p class="empty">제품을 먼저 골라 주세요.</p></div>
+      </section>
+    </div>
+
+    <aside class="summary" id="summary" aria-live="polite"></aside>
+  </div>
+</main>
+
+<div class="bar" id="bar" aria-live="polite"></div>
+
+<script>
+// ── 판매가 창구 주소 (BSM_약속문서 약속 1). 판매가만 돌려줌. ──
+const 창구 = 'https://script.google.com/macros/s/AKfycbxJ0NyX2wd7kC0I2TS2Cqc5t51RqEClncFeI8vxImT-ynyngcAurA7xH6wlwOeoaYbhig/exec';
+
+const $ = id => document.getElementById(id);
+const won = n => Number(n).toLocaleString('ko-KR') + '원';
+const mm = n => Number(n).toLocaleString('ko-KR');
+
+const st = {
+  products: [],      // [{제품키, 분류}]
+  cat: null, key: null,
+  optDefs: [],       // 옵션목록 응답
+  opt: {},           // {이름: 값}
+  optCache: {},
+  w: '', h: '', q: 1,
+  result: null,      // 마지막 창구 응답
+  phase: 'idle',     // idle | need | loading | done | error
+  needText: '',
+};
+let seq = 0, timer = null;
+
+async function ask(body){
+  const r = await fetch(창구, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+const modelName = p => p.제품키.split('_').slice(1).join(' ') || p.제품키;
+
+// ── 1. 제품 ──
+async function loadProducts(){
+  try{
+    const r = await ask({요청:'제품목록'});
+    if(r.상태 !== 'ok') throw new Error(r.상태);
+    st.products = r.제품;
+    renderCats();
+  }catch(e){
+    $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
+  }
+}
+function chip(text, pressed, onClick){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = text;
+  b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  b.addEventListener('click', onClick);
+  return b;
+}
+function renderCats(){
+  const cats = [...new Set(st.products.map(p => p.분류))];
+  const box = $('cats'); box.innerHTML = '';
+  cats.forEach(c => box.appendChild(chip(c, c === st.cat, () => pickCat(c))));
+}
+function pickCat(c){
+  st.cat = c; renderCats();
+  const list = st.products.filter(p => p.분류 === c);
+  $('models-wrap').hidden = false;
+  if(list.length === 1){ pickModel(list[0].제품키); } else { st.key = null; st.optDefs = []; st.opt = {}; renderOpts(); renderModels(); schedule(); }
+}
+function renderModels(){
+  const list = st.products.filter(p => p.분류 === st.cat);
+  const box = $('models'); box.innerHTML = '';
+  list.forEach(p => box.appendChild(chip(modelName(p), p.제품키 === st.key, () => pickModel(p.제품키))));
+}
+async function pickModel(key){
+  st.key = key; renderModels();
+  st.opt = {}; st.optDefs = [];
+  $('opts').innerHTML = '<p class="empty">옵션을 불러오는 중…</p>';
+  schedule();
+  try{
+    if(!st.optCache[key]){
+      const r = await ask({요청:'옵션목록', 제품키:key});
+      if(r.상태 !== 'ok') throw new Error(r.상태);
+      st.optCache[key] = r.옵션 || [];
+    }
+    if(st.key !== key) return;
+    st.optDefs = st.optCache[key];
+    // 선택값이 하나뿐이면 미리 골라 둠
+    st.optDefs.forEach(o => { if(!o.입력 && o.선택값 && o.선택값.length === 1) st.opt[o.이름] = o.선택값[0]; });
+    renderOpts(); schedule();
+  }catch(e){
+    if(st.key === key) $('opts').innerHTML = '<div class="err-box">옵션을 불러오지 못했습니다. 다시 골라 주세요.</div>';
+  }
+}
+
+// ── 3. 옵션 ──
+function renderOpts(){
+  const box = $('opts');
+  if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
+  if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
+  box.innerHTML = '';
+  st.optDefs.forEach(o => {
+    const wrap = document.createElement('div'); wrap.className = 'opt';
+    const lab = document.createElement('p'); lab.className = 'label';
+    lab.innerHTML = '';
+    lab.append(o.이름 + ' ');
+    if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '· 골라 주세요'; lab.append(s); }
+    else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
+    wrap.appendChild(lab);
+    if(o.입력){
+      const f = document.createElement('div'); f.className = 'field';
+      const inp = document.createElement('input'); inp.className = 'text'; inp.value = st.opt[o.이름] || '';
+      inp.setAttribute('aria-label', o.이름); inp.maxLength = 60;
+      inp.addEventListener('input', () => { const v = inp.value.trim(); if(v) st.opt[o.이름] = v; else delete st.opt[o.이름]; });
+      f.appendChild(inp); wrap.appendChild(f);
+    }else{
+      const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
+      o.선택값.forEach(v => c.appendChild(chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); })));
+      wrap.appendChild(c);
+    }
+    box.appendChild(wrap);
+  });
+}
+
+// ── 2. 치수·수량 ──
+function digits(el){ const v = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 5); if(v !== el.value) el.value = v; return v; }
+$('w').addEventListener('input', e => { st.w = digits(e.target); schedule(); });
+$('h').addEventListener('input', e => { st.h = digits(e.target); schedule(); });
+function setQ(n){ n = Math.max(1, Math.min(999, n || 1)); st.q = n; $('q').value = n; schedule(); }
+$('q').addEventListener('input', e => { const v = digits(e.target); if(v){ st.q = Math.min(999, +v); schedule(); } });
+$('q').addEventListener('blur', () => setQ(+$('q').value));
+$('qminus').addEventListener('click', () => setQ(st.q - 1));
+$('qplus').addEventListener('click', () => setQ(st.q + 1));
+
+// ── 가격 묻기 ──
+function missing(){
+  if(!st.key) return '제품을 골라 주세요';
+  if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
+  const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+  if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
+  return '';
+}
+function schedule(){
+  clearTimeout(timer);
+  const need = missing();
+  if(need){ st.phase = 'need'; st.needText = need; st.result = null; seq++; render(); return; }
+  st.phase = 'loading'; render();
+  timer = setTimeout(quote, 450);
+}
+async function quote(){
+  const my = ++seq;
+  const 옵션 = {};
+  st.optDefs.forEach(o => { if(!o.입력 && st.opt[o.이름]) 옵션[o.이름] = st.opt[o.이름]; });
+  try{
+    const r = await ask({요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q});
+    if(my !== seq) return;
+    st.result = r; st.phase = 'done';
+  }catch(e){
+    if(my !== seq) return;
+    st.result = null; st.phase = 'error';
+  }
+  render();
+}
+
+const 상태문구 = {
+  '최소 미만': '최소 크기보다 작습니다. 가로·세로를 늘려 주세요.',
+  '최대 초과': '최대 크기를 넘었습니다. 가로·세로를 줄이거나 문의해 주세요.',
+  '제작 불가': '이 치수로는 제작할 수 없습니다. 치수를 바꾸거나 문의해 주세요.',
+  '제품키 없음': '지금은 견적을 드릴 수 없는 제품입니다. 문의해 주세요.',
+  '옵션 오류': '고른 옵션을 확인해 주세요.',
+  '입력 오류': '가로·세로·수량은 숫자로 넣어 주세요.',
+};
+
+function render(){
+  const p = st.products.find(x => x.제품키 === st.key);
+  const r = st.result;
+  const sizeLine = (st.w && st.h) ? `${mm(st.w)} × ${mm(st.h)} mm · ${st.q}개` : '';
+  let body = '', bar = '';
+
+  if(st.phase === 'need' || st.phase === 'idle'){
+    body = `<p class="msg">${esc(st.needText || '제품을 골라 주세요')}</p>`;
+    bar = `<p class="msg">${esc(st.needText || '제품을 골라 주세요')}</p>`;
+  }else if(st.phase === 'loading'){
+    body = `<p class="msg">가격을 계산하는 중…</p>`;
+    bar = `<p class="msg">가격을 계산하는 중…</p>`;
+  }else if(st.phase === 'error'){
+    body = `<p class="msg bad">가격을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.</p>`;
+    bar = body;
+  }else if(r && r.상태 === 'ok'){
+    const d = r.단가계산치수;
+    const grown = d && (d.가로 != st.w || d.세로 != st.h);
+    body = `
+      <div class="price-row"><span>1개 판매가</span><strong>${won(r.판매가)}</strong></div>
+      <div class="price-row"><span>수량</span><strong>${r.수량}개</strong></div>
+      <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
+      ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
+      ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}`;
+    bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
+      <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>`;
+  }else if(r){
+    let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
+    if(r.안내) t += ' (' + r.안내 + ')';
+    body = `<p class="msg bad">${esc(t)}</p>`;
+    bar = body;
+  }
+
+  $('summary').innerHTML = `
+    <p class="name">${p ? esc(p.분류 + ' · ' + modelName(p)) : '제품 미선택'}</p>
+    <p class="size">${esc(sizeLine)}</p>
+    <div class="${st.phase === 'loading' ? 'loading' : ''}">${body}</div>
+    <p class="note">화면 가격은 참고용입니다. 주문 접수 때 다시 계산해 확정합니다.</p>`;
+  $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+render();
+loadProducts();
+</script>
+</body>
+</html>
