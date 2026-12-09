@@ -618,6 +618,18 @@ async function startGate(){
     gateMsg(`<p class="step"><b>!</b>주문 링크로 열어 주세요</p><p class="empty">이 페이지는 방사몰에서 문자로 보내 드린 <b>개인 주문 링크</b>로만 열립니다. 링크를 받지 못하셨다면 전화로 문의해 주세요.</p>`);
     return;
   }
+  // 이 휴대폰에서 전에 확인했으면 뒷자리 없이 바로 열고, 확인은 뒤에서 함
+  const 기억 = 보관.get(기억키);
+  if(기억 && /^d{4}$/.test(기억.pin)){
+    st.pin = 기억.pin;
+    openApp({상호: 기억.상호 || ''}, true);
+    try{
+      const r = await 접수({요청:'확인'});
+      if(r.상태 === 'ok') return 확인반영(r);
+      if(r.상태 === '뒷자리 오류' || r.상태 === '링크 오류' || r.상태 === '잠김') return 기억지우고처음으로();
+    }catch(e){}
+    return;
+  }
   // 뒷자리 칸은 바로 보여 주고, 링크 확인은 그동안 같이 함 (틀린 링크면 칸을 치움)
   $('gate-msg').hidden = true; $('pin-form').hidden = false; $('pin').focus();
   try{
@@ -641,17 +653,25 @@ $('pin-form').addEventListener('submit', async e => {
   }catch(ex){ st.pin = ''; err.textContent = '연결이 끊겼습니다. 다시 눌러 주세요.'; }
   finally{ $('pin-btn').disabled = false; }
 });
-function openApp(r){
+// 이 휴대폰 기억하기: 링크별로 뒷자리와 상호만 저장 (배송지 같은 정보는 저장하지 않고 매번 창구에서 받음)
+const 기억키 = 'me_' + 열쇠.slice(0, 12);
+function 기억지우고처음으로(){ try{ localStorage.removeItem('bsm_' + 기억키); }catch(e){} location.reload(); }
+function openApp(r, 미리){
   $('gate').hidden = true; $('app').hidden = false; $('bar').hidden = false;
+  $('who').textContent = r.상호 ? r.상호 + ' 님' : '';
+  if(!미리) 확인반영(r);
+  render(); loadProducts();
+}
+function 확인반영(r){
+  보관.set(기억키, {pin: st.pin, 상호: r.상호});
   $('who').textContent = r.상호 + ' 님';
   const b = r.기본 || {};
-  if(b.받는분) $('s-name').value = b.받는분;
-  if(b.연락처) $('s-tel').value = b.연락처;
-  if(b.배송지) $('s-addr').value = b.배송지;
+  if(b.받는분 && !$('s-name').value) $('s-name').value = b.받는분;
+  if(b.연락처 && !$('s-tel').value) $('s-tel').value = b.연락처;
+  if(b.배송지 && !$('s-addr').value) $('s-addr').value = b.배송지;
   st.accts = (r.입금계좌 && typeof r.입금계좌 === 'object') ? r.입금계좌 : {};
-  st.tax = (b.계산서 === '발행' || b.계산서 === '미발행') ? b.계산서 : '';
+  if(!st.tax) st.tax = (b.계산서 === '발행' || b.계산서 === '미발행') ? b.계산서 : '';
   renderTax();
-  render(); loadProducts();
 }
 // 세금계산서: 발행 = 판매가 그대로, 미발행 = 부가세 뺀 금액 (접수 창구도 같은 식으로 다시 계산)
 function 입금액(합계){ return st.tax === '미발행' ? Math.round(합계 / 1.1) : 합계; }
