@@ -248,6 +248,7 @@
           <label class="field sub0"><p class="label">요청사항 (선택)</p><input id="s-memo" class="text" maxlength="200"></label>
           <div class="field sub0"><p class="label">세금계산서 <span class="need">*</span></p>
             <div class="chips" id="tax" role="group" aria-label="세금계산서"></div></div>
+          <label class="field sub0" id="mail-box" hidden><p class="label">계산서 받을 이메일 <span class="need">*</span></p><input id="s-mail" class="text" type="email" inputmode="email" maxlength="100" placeholder="tax@example.com" autocomplete="email"></label>
           <div class="acct" id="acct" hidden></div>
           <p class="form-err" id="ship-err" role="alert"></p>
           <button class="btn wide" id="send-btn" type="submit">주문 보내기</button>
@@ -577,9 +578,10 @@ $('ship-form').addEventListener('submit', async e => {
   if(!v('s-name') || !v('s-tel') || !v('s-addr') || !v('s-payer')){ err.textContent = '받는 분 · 연락처 · 배송지 · 입금자명을 넣어 주세요.'; return; }
   if(!/^[0-9\-\s]{9,15}$/.test(v('s-tel'))){ err.textContent = '받는 분 연락처를 숫자로 넣어 주세요.'; return; }
   if(!st.tax){ err.textContent = '세금계산서 발행 / 미발행을 골라 주세요.'; return; }
+  if(st.tax === '발행' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('s-mail'))){ err.textContent = '세금계산서를 받을 이메일 주소를 넣어 주세요.'; $('s-mail').focus(); return; }
   st.sending = true; $('send-btn').disabled = true; $('send-btn').textContent = '보내는 중…';
   try{
-    const r = await 접수({요청:'주문', 받는분:v('s-name'), 받는분연락처:v('s-tel'), 배송지:v('s-addr'), 입금자명:v('s-payer'), 현장명:v('s-site'), 요청사항:v('s-memo'), 계산서:st.tax,
+    const r = await 접수({요청:'주문', 받는분:v('s-name'), 받는분연락처:v('s-tel'), 배송지:v('s-addr'), 입금자명:v('s-payer'), 현장명:v('s-site'), 요청사항:v('s-memo'), 계산서:st.tax, 이메일: st.tax === '발행' ? v('s-mail') : '',
       품목: st.cart.map(it => ({제품키:it.제품키, 가로:it.가로, 세로:it.세로, 옵션:it.옵션, 수량:it.수량, 메모:it.메모}))});
     if(r.상태 === 'ok') return showDone(r);
     let t = 접수문구[r.상태] || r.안내 || '접수하지 못했습니다. 잠시 뒤 다시 보내 주세요.';
@@ -671,6 +673,7 @@ function 확인반영(r){
   if(b.배송지 && !$('s-addr').value) $('s-addr').value = b.배송지;
   st.accts = (r.입금계좌 && typeof r.입금계좌 === 'object') ? r.입금계좌 : {};
   if(!st.tax) st.tax = (b.계산서 === '발행' || b.계산서 === '미발행') ? b.계산서 : '';
+  if(b.이메일 && !$('s-mail').value) $('s-mail').value = b.이메일;
   renderTax();
 }
 // 세금계산서: 발행 = 판매가 그대로, 미발행 = 부가세 뺀 금액 (접수 창구도 같은 식으로 다시 계산)
@@ -679,6 +682,7 @@ function renderTax(){
   const box = $('tax'); box.innerHTML = '';
   ['발행','미발행'].forEach(t => box.appendChild(chip(t, st.tax === t, () => { st.tax = t; renderTax(); })));
   const a = $('acct');
+  $('mail-box').hidden = st.tax !== '발행';
   if(!st.tax){ a.hidden = true; return; }
   const tot = st.cart.reduce((s, it) => s + it.금액, 0);
   const 계좌 = st.accts[st.tax];
