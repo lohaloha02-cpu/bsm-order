@@ -197,6 +197,10 @@
       <section class="card" id="sec-product">
         <p class="step"><b>1</b>제품 고르기</p>
         <div class="chips" id="cats" role="group" aria-label="분류"><p class="empty">제품 목록을 불러오는 중…</p></div>
+        <div class="sub" id="makers-wrap" hidden>
+          <p class="label">제조사</p>
+          <div class="chips" id="makers" role="group" aria-label="제조사"></div>
+        </div>
         <div class="sub" id="models-wrap" hidden>
           <p class="label">모델</p>
           <div class="chips" id="models" role="group" aria-label="모델"></div>
@@ -279,7 +283,7 @@ const mm = n => Number(n).toLocaleString('ko-KR');
 
 const st = {
   products: [],      // [{제품키, 분류}]
-  cat: null, key: null,
+  cat: null, mk: null, key: null,
   optDefs: [],       // 옵션목록 응답
   opt: {},           // {이름: 값}
   optCache: {},
@@ -301,7 +305,17 @@ async function ask(body){
   return r.json();
 }
 
-const modelName = p => p.제품키.split('_').slice(1).join(' ') || p.제품키;
+// 제조사를 먼저 고르는 분류: [제품키 둘째 칸, 화면에 보이는 이름] — 보이는 순서대로
+const 제조사묶음 = {
+  '접이식': [['다우','다우솔루션'], ['제일','제일캐노피']],
+  '안전방범망': [['제일','제일캐노피'], ['메쉬원','메쉬원'], ['WATA','WATA']],
+  '자바라방충망': [['신우건업','신우건업'], ['집앤존','집앤존']],
+};
+const 제조사키 = p => p.제품키.split('_')[1] || '';
+const 제조사이름 = p => { const m = (제조사묶음[p.분류] || []).find(x => x[0] === 제조사키(p)); return m ? m[1] : ''; };
+// 모델 칩: 제조사로 묶인 분류는 제조사 뒤 이름만
+const modelShort = p => 제조사이름(p) ? (p.제품키.split('_').slice(2).join(' ') || p.제품키) : modelName(p);
+const modelName = p => 제조사이름(p) ? 제조사이름(p) + ' ' + p.제품키.split('_').slice(2).join(' ') : (p.제품키.split('_').slice(1).join(' ') || p.제품키);
 
 // ── 1. 제품 ──
 // 빠르게: 제품 목록·옵션은 가격이 아니라 보관해 두고 먼저 보여 줌 (가격은 항상 창구가 새로 계산)
@@ -323,7 +337,7 @@ function 제품넣기(list){
   st.products = list;
   list.forEach(p => { if(Array.isArray(p.옵션)) st.optCache[p.제품키] = p.옵션; });
   renderCats();
-  if(st.cat) renderModels();
+  if(st.cat){ renderMakers(); renderModels(); }
 }
 async function loadProducts(){
   const 저장 = 보관.get('products2');
@@ -346,16 +360,37 @@ function renderCats(){
   const box = $('cats'); box.innerHTML = '';
   cats.forEach(c => box.appendChild(chip(c, c === st.cat, () => pickCat(c))));
 }
+function 고를모델(){
+  const list = st.products.filter(p => p.분류 === st.cat);
+  return 제조사묶음[st.cat] ? list.filter(p => 제조사키(p) === st.mk) : list;
+}
 function pickCat(c){
-  st.cat = c; renderCats();
-  const list = st.products.filter(p => p.분류 === c);
-  $('models-wrap').hidden = false;
-  if(list.length === 1){ pickModel(list[0].제품키); } else { st.key = null; st.optDefs = []; st.opt = {}; renderOpts(); renderModels(); schedule(); }
+  st.cat = c; st.mk = null; renderCats();
+  st.key = null; st.optDefs = []; st.opt = {};
+  if(제조사묶음[c]){ renderMakers(); renderOpts(); renderModels(); schedule(); return; }
+  renderMakers();
+  const list = 고를모델();
+  if(list.length === 1){ renderModels(); pickModel(list[0].제품키); } else { renderOpts(); renderModels(); schedule(); }
+}
+function renderMakers(){
+  const 묶음 = 제조사묶음[st.cat];
+  $('makers-wrap').hidden = !묶음;
+  const box = $('makers'); box.innerHTML = '';
+  if(!묶음) return;
+  묶음.filter(m => st.products.some(p => p.분류 === st.cat && 제조사키(p) === m[0]))
+    .forEach(m => box.appendChild(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]))));
+}
+function pickMaker(k){
+  st.mk = k; renderMakers();
+  st.key = null; st.optDefs = []; st.opt = {};
+  const list = 고를모델();
+  if(list.length === 1){ renderModels(); pickModel(list[0].제품키); } else { renderOpts(); renderModels(); schedule(); }
 }
 function renderModels(){
-  const list = st.products.filter(p => p.분류 === st.cat);
+  const list = 고를모델();
+  $('models-wrap').hidden = !st.cat || (!!제조사묶음[st.cat] && !st.mk);
   const box = $('models'); box.innerHTML = '';
-  list.forEach(p => box.appendChild(chip(modelName(p), p.제품키 === st.key, () => pickModel(p.제품키))));
+  list.forEach(p => box.appendChild(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키))));
 }
 async function pickModel(key){
   st.key = key; renderModels();
