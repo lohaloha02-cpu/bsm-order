@@ -303,15 +303,50 @@ async function ask(body){
 const modelName = p => p.제품키.split('_').slice(1).join(' ') || p.제품키;
 
 // ── 1. 제품 ──
-async function loadProducts(){
-  try{
-    const r = await ask({요청:'제품목록'});
+// 빠르게: 제품 목록·옵션은 가격이 아니라 보관해 두고 먼저 보여 줌 (가격은 항상 창구가 새로 계산)
+const 보관 = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('bsm_' + k)); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem('bsm_' + k, JSON.stringify(v)); }catch(e){} },
+};
+let 제품요청 = null;
+function 제품목록받기(){
+  if(!제품요청) 제품요청 = ask({요청:'제품목록'}).then(r => {
     if(r.상태 !== 'ok') throw new Error(r.상태);
-    st.products = r.제품;
+    보관.set('products', r.제품);
+    return r.제품;
+  }).catch(e => { 제품요청 = null; throw e; });
+  return 제품요청;
+}
+async function loadProducts(){
+  const 저장 = 보관.get('products');
+  if(Array.isArray(저장) && 저장.length){ st.products = 저장; renderCats(); }
+  try{
+    st.products = await 제품목록받기();
     renderCats();
+    if(st.cat) renderModels();
+    옵션미리받기();
   }catch(e){
-    $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
+    if(!st.products.length) $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
   }
+}
+// 제품을 누르기 전에 옵션을 미리 받아 둠 (한 번에 3개씩)
+async function 옵션미리받기(){
+  const 저장 = 보관.get('opts') || {};
+  const keys = st.products.map(p => p.제품키);
+  keys.forEach(k => { if(저장[k] && !st.optCache[k]) st.optCache[k] = 저장[k]; });
+  const 줄 = keys.slice();
+  const 일꾼 = async () => {
+    while(줄.length){
+      const k = 줄.shift();
+      try{
+        const r = await ask({요청:'옵션목록', 제품키:k});
+        if(r.상태 === 'ok'){ st.optCache[k] = r.옵션 || []; 저장[k] = st.optCache[k]; }
+      }catch(e){}
+    }
+  };
+  await Promise.all([일꾼(), 일꾼(), 일꾼()]);
+  const 남길 = {}; keys.forEach(k => { if(저장[k]) 남길[k] = 저장[k]; });
+  보관.set('opts', 남길);
 }
 function chip(text, pressed, onClick){
   const b = document.createElement('button');
@@ -598,13 +633,12 @@ async function startGate(){
     gateMsg(`<p class="step"><b>!</b>주문 링크로 열어 주세요</p><p class="empty">이 페이지는 방사몰에서 문자로 보내 드린 <b>개인 주문 링크</b>로만 열립니다. 링크를 받지 못하셨다면 전화로 문의해 주세요.</p>`);
     return;
   }
+  // 뒷자리 칸은 바로 보여 주고, 링크 확인은 그동안 같이 함 (틀린 링크면 칸을 치움)
+  $('gate-msg').hidden = true; $('pin-form').hidden = false; $('pin').focus();
   try{
     const r = await 접수({요청:'열쇠확인'});
-    if(r.상태 !== 'ok'){ gateMsg(`<p class="step"><b>!</b>열 수 없는 링크입니다</p><p class="empty">${esc(접수문구['링크 오류'])}</p>`); return; }
-    $('gate-msg').hidden = true; $('pin-form').hidden = false; $('pin').focus();
-  }catch(e){
-    gateMsg(`<div class="err-box">연결이 원활하지 않습니다. 잠시 뒤 새로고침해 주세요.</div>`);
-  }
+    if(r.상태 !== 'ok' && $('app').hidden){ $('pin-form').hidden = true; gateMsg(`<p class="step"><b>!</b>열 수 없는 링크입니다</p><p class="empty">${esc(접수문구['링크 오류'])}</p>`); }
+  }catch(e){}
 }
 $('pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4); });
 $('pin-form').addEventListener('submit', async e => {
@@ -651,6 +685,7 @@ function renderTax(){
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 startGate();
+if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
 </script>
 </body>
 </html>
