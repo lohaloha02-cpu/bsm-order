@@ -310,43 +310,28 @@ const 보관 = {
 };
 let 제품요청 = null;
 function 제품목록받기(){
-  if(!제품요청) 제품요청 = ask({요청:'제품목록'}).then(r => {
+  // 제품 목록과 모든 제품의 옵션(이름·선택값)을 한 번에 받음
+  if(!제품요청) 제품요청 = ask({요청:'제품목록', 옵션포함:true}).then(r => {
     if(r.상태 !== 'ok') throw new Error(r.상태);
-    보관.set('products', r.제품);
+    보관.set('products2', r.제품);
     return r.제품;
   }).catch(e => { 제품요청 = null; throw e; });
   return 제품요청;
 }
+function 제품넣기(list){
+  st.products = list;
+  list.forEach(p => { if(Array.isArray(p.옵션)) st.optCache[p.제품키] = p.옵션; });
+  renderCats();
+  if(st.cat) renderModels();
+}
 async function loadProducts(){
-  const 저장 = 보관.get('products');
-  if(Array.isArray(저장) && 저장.length){ st.products = 저장; renderCats(); }
+  const 저장 = 보관.get('products2');
+  if(Array.isArray(저장) && 저장.length) 제품넣기(저장);   // 전에 받은 것 먼저 보여 줌
   try{
-    st.products = await 제품목록받기();
-    renderCats();
-    if(st.cat) renderModels();
-    옵션미리받기();
+    제품넣기(await 제품목록받기());
   }catch(e){
     if(!st.products.length) $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
   }
-}
-// 제품을 누르기 전에 옵션을 미리 받아 둠 (한 번에 3개씩)
-async function 옵션미리받기(){
-  const 저장 = 보관.get('opts') || {};
-  const keys = st.products.map(p => p.제품키);
-  keys.forEach(k => { if(저장[k] && !st.optCache[k]) st.optCache[k] = 저장[k]; });
-  const 줄 = keys.slice();
-  const 일꾼 = async () => {
-    while(줄.length){
-      const k = 줄.shift();
-      try{
-        const r = await ask({요청:'옵션목록', 제품키:k});
-        if(r.상태 === 'ok'){ st.optCache[k] = r.옵션 || []; 저장[k] = st.optCache[k]; }
-      }catch(e){}
-    }
-  };
-  await Promise.all([일꾼(), 일꾼(), 일꾼()]);
-  const 남길 = {}; keys.forEach(k => { if(저장[k]) 남길[k] = 저장[k]; });
-  보관.set('opts', 남길);
 }
 function chip(text, pressed, onClick){
   const b = document.createElement('button');
