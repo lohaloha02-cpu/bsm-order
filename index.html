@@ -18,6 +18,7 @@
     --radius:18px; --shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
   }
   *{box-sizing:border-box}
+  [hidden]{display:none !important}
   html,body{margin:0}
   body{
     font-family:"GmarketSans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -123,21 +124,69 @@
     .bar .msg.bad{padding:9px 11px}
   }
   .err-box{background:var(--warn-bg); color:var(--warn); border-radius:12px; padding:12px; font-size:14px}
+  /* 본인 확인 · 주문 */
+  .gate{max-width:520px; margin:0 auto 18px}
+  .gate h3{margin:0 0 8px; font-size:18px}
+  .pin-row{display:flex; gap:10px}
+  .pin{flex:1; min-width:0; font:inherit; font-size:28px; font-weight:700; letter-spacing:10px; text-align:center; padding:12px; border:1.5px solid transparent; border-radius:12px; background:var(--soft); color:var(--text)}
+  .pin:focus{background:#fff; border-color:var(--ink); outline:none}
+  .btn{font:inherit; font-size:16px; font-weight:700; border:0; border-radius:12px; padding:0 22px; min-height:52px; background:var(--ink); color:var(--yellow); cursor:pointer}
+  .btn:hover{background:#000}
+  .btn:disabled{opacity:.5; cursor:default}
+  .btn.wide{width:100%; margin-top:16px}
+  .btn.add{width:100%; margin-top:16px; background:var(--yellow); color:var(--ink)}
+  .btn.add:hover{background:#ffcb00}
+  .btn:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
+  .form-err{color:var(--orange); font-size:14px; margin:10px 0 0; min-height:1px}
+  .form-err:empty{display:none}
+  .sub0{display:block; margin-top:10px}
+  .field .need,.label .need{color:var(--orange)}
+  .cart{list-style:none; margin:0; padding:0}
+  .cart li{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px dashed var(--line)}
+  .cart li:first-child{padding-top:0}
+  .cart .info{flex:1; min-width:0}
+  .cart .t{font-weight:700; font-size:15px; margin:0 0 3px}
+  .cart .d{font-size:13px; color:var(--muted); margin:0; word-break:keep-all}
+  .cart .amt{font-weight:700; white-space:nowrap}
+  .cart .del{font:inherit; font-size:12px; color:var(--muted); background:var(--soft); border:0; border-radius:8px; padding:6px 9px; cursor:pointer; margin-top:6px}
+  .cart-total{display:flex; justify-content:space-between; align-items:baseline; padding-top:14px}
+  .cart-total strong{font-size:24px; font-weight:700}
+  .acct{margin-top:16px; background:var(--soft); border-radius:12px; padding:14px; font-size:14px}
+  .acct b{display:block; font-size:16px; margin-top:4px}
+  .done{text-align:center; padding:34px 20px}
+  .done .no{display:inline-block; background:var(--yellow); color:var(--ink); font-weight:700; padding:6px 12px; border-radius:8px; margin:10px 0}
+  .done h3{font-size:22px; margin:6px 0}
+  .done p{color:var(--muted); margin:6px 0}
+  .bar .btn{min-height:44px; margin-top:10px; width:100%}
 </style>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><img src="logo.png" alt="방사몰" width="117" height="30"></a>
-  <h1>주문제작 견적</h1>
+  <h1 id="who">주문제작 주문</h1>
 </header>
 
 <main>
   <div class="hero">
     <p class="eyebrow">방충망 · 방범창 · 안전자바라 주문제작</p>
     <h2>치수만 넣으면 <br><mark>바로 판매가</mark>가 나옵니다</h2>
-    <p class="lead">제품 → 치수 → 옵션 순서로 골라 주세요.</p>
+    <p class="lead" id="lead">제품 → 치수 → 옵션을 고르고 주문 목록에 담아 보내 주세요.</p>
   </div>
-  <div class="layout">
+
+  <section class="card gate" id="gate">
+    <div id="gate-msg"><p class="empty">링크를 확인하는 중…</p></div>
+    <form id="pin-form" hidden autocomplete="off">
+      <p class="step"><b>✓</b>본인 확인</p>
+      <p class="label">등록된 휴대폰 번호 <b>뒷자리 4개</b>를 넣어 주세요.</p>
+      <div class="pin-row">
+        <input id="pin" class="pin" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="휴대폰 뒷자리 4개">
+        <button class="btn" id="pin-btn" type="submit">확인</button>
+      </div>
+      <p class="form-err" id="pin-err" role="alert"></p>
+    </form>
+  </section>
+
+  <div class="layout" id="app" hidden>
     <div>
       <section class="card" id="sec-product">
         <p class="step"><b>1</b>제품 고르기</p>
@@ -170,17 +219,50 @@
         <p class="step"><b>3</b>옵션</p>
         <div id="opts"><p class="empty">제품을 먼저 골라 주세요.</p></div>
       </section>
+
+      <section class="card" id="sec-cart" hidden>
+        <p class="step"><b>4</b>주문 목록</p>
+        <ul class="cart" id="cart"></ul>
+        <div class="cart-total"><span>합계</span><strong id="cart-total">0원</strong></div>
+        <p class="hint">다른 제품도 더 담을 수 있어요. 위에서 다시 고르면 됩니다.</p>
+      </section>
+
+      <section class="card" id="sec-ship" hidden>
+        <p class="step"><b>5</b>받는 곳 · 입금</p>
+        <form id="ship-form" autocomplete="on">
+          <div class="dims">
+            <label class="field"><p class="label">받는 분 <span class="need">*</span></p><input id="s-name" class="text" maxlength="40" autocomplete="name"></label>
+            <label class="field"><p class="label">받는 분 연락처 <span class="need">*</span></p><input id="s-tel" class="text" inputmode="tel" maxlength="15" placeholder="010-0000-0000" autocomplete="tel"></label>
+          </div>
+          <label class="field sub0"><p class="label">배송지 <span class="need">*</span></p><input id="s-addr" class="text" maxlength="200" placeholder="도로명 주소 + 상세 주소" autocomplete="street-address"></label>
+          <div class="dims sub0">
+            <label class="field"><p class="label">입금자명 <span class="need">*</span></p><input id="s-payer" class="text" maxlength="40"></label>
+            <label class="field"><p class="label">현장명 (선택)</p><input id="s-site" class="text" maxlength="60"></label>
+          </div>
+          <label class="field sub0"><p class="label">요청사항 (선택)</p><input id="s-memo" class="text" maxlength="200"></label>
+          <div class="acct" id="acct" hidden></div>
+          <p class="form-err" id="ship-err" role="alert"></p>
+          <button class="btn wide" id="send-btn" type="submit">주문 보내기</button>
+          <p class="hint">보내면 담당자가 금액을 다시 확인하고, 입금이 확인되면 제작에 들어갑니다.</p>
+        </form>
+      </section>
+
+      <section class="card done" id="sec-done" hidden></section>
     </div>
 
     <aside class="summary" id="summary" aria-live="polite"></aside>
   </div>
 </main>
 
-<div class="bar" id="bar" aria-live="polite"></div>
+<div class="bar" id="bar" aria-live="polite" hidden></div>
 
 <script>
 // ── 판매가 창구 주소 (BSM_약속문서 약속 1). 판매가만 돌려줌. ──
 const 창구 = 'https://script.google.com/macros/s/AKfycbxJ0NyX2wd7kC0I2TS2Cqc5t51RqEClncFeI8vxImT-ynyngcAurA7xH6wlwOeoaYbhig/exec';
+
+// ── 주문 접수 창구 (약속 2). 열쇠·뒷자리를 확인하고 금액을 다시 계산해 접수함. ──
+const 접수창구 = 'https://script.google.com/macros/s/AKfycby-wSC-Wl536qe6o_vrZ0zgxTK3FWGjKO34Sxm8R_C0e9JvypIbQ7DTqjGUWBiFEidbVw/exec';
+const 열쇠 = new URLSearchParams(location.search).get('k') || '';
 
 const $ = id => document.getElementById(id);
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
@@ -196,6 +278,9 @@ const st = {
   result: null,      // 마지막 창구 응답
   phase: 'idle',     // idle | need | loading | done | error
   needText: '',
+  cart: [],          // 담은 품목
+  pin: '',           // 확인된 뒷자리 (이 화면에만 보관)
+  sending: false,
 };
 let seq = 0, timer = null;
 
@@ -323,6 +408,8 @@ function showStep(id, on){
 function steps(){
   showStep("sec-size", !!st.key);
   showStep("sec-opt", !!(st.key && st.w && st.h));
+  $("sec-cart").hidden = !st.cart.length;
+  $("sec-ship").hidden = !st.cart.length;
 }
 function schedule(){
   clearTimeout(timer);
@@ -379,9 +466,11 @@ function render(){
       <div class="price-row"><span>수량</span><strong>${r.수량}개</strong></div>
       <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
       ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
-      ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}`;
+      ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}
+      <button type="button" class="btn add" data-act="add">주문 목록에 담기</button>`;
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
-      <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>`;
+      <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
+      <button type="button" class="btn add" data-act="add">주문 목록에 담기</button>`;
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
     if(r.안내) t += ' (' + r.안내 + ')';
@@ -394,12 +483,145 @@ function render(){
     <p class="size">${esc(sizeLine)}</p>
     <div class="${st.phase === 'loading' ? 'loading' : ''}">${body}</div>
     <p class="note">화면 가격은 참고용입니다. 주문 접수 때 다시 계산해 확정합니다.</p>`;
+  // 담은 게 있고 지금 계산 중인 품목이 없으면, 아래 막대는 주문 목록 합계를 보여 줌
+  if(st.cart.length && st.phase !== 'done' && st.phase !== 'loading'){
+    const tot = st.cart.reduce((s, it) => s + it.금액, 0);
+    bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개</span><span class="amt">${won(tot)}</span></div>
+      <button type="button" class="btn add" data-act="goship">주문서 작성</button>`;
+  }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
+}
+
+// ── 4. 주문 목록 ──
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act;
+  if(act === 'add') addToCart();
+  else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
+  else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); renderCart(); steps(); render(); }
+});
+function addToCart(){
+  const r = st.result; if(!r || r.상태 !== 'ok') return;
+  const p = st.products.find(x => x.제품키 === st.key);
+  const 옵션 = {}, 입력 = [];
+  st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
+  st.cart.push({ 제품키: st.key, 이름: p ? p.분류 + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 });
+  // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
+  st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
+  renderCart(); steps(); schedule();
+  setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+}
+function renderCart(){
+  const ul = $('cart'); ul.innerHTML = '';
+  st.cart.forEach((it, i) => {
+    const li = document.createElement('li');
+    const 옵 = Object.values(it.옵션).concat(it.메모 ? [it.메모] : []).join(' · ');
+    li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}</p>
+      <p class="d">${mm(it.가로)} × ${mm(it.세로)} mm · ${it.수량}개${옵 ? ' · ' + esc(옵) : ''}</p>
+      <button type="button" class="del" data-act="del" data-i="${i}">빼기</button></div>
+      <span class="amt">${won(it.금액)}</span>`;
+    ul.appendChild(li);
+  });
+  $('cart-total').textContent = won(st.cart.reduce((s, it) => s + it.금액, 0));
+}
+
+// ── 5. 주문 보내기 ──
+async function 접수(body){
+  const r = await fetch(접수창구, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({열쇠, 뒷자리: st.pin}, body))});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const 접수문구 = {
+  '링크 오류': '주문 링크가 바뀌었거나 끊겼습니다. 담당자에게 새 링크를 받아 주세요.',
+  '뒷자리 오류': '본인 확인이 풀렸습니다. 새로고침 후 다시 확인해 주세요.',
+  '잠김': '확인을 여러 번 틀려 잠시 잠겼습니다. 잠시 뒤 다시 시도하거나 전화로 문의해 주세요.',
+  '품목 오류': '담은 품목 중 지금 계산할 수 없는 것이 있습니다. 빼고 다시 보내 주세요.',
+  '서버 오류': '접수 중 문제가 생겼습니다. 잠시 뒤 다시 보내 주세요.',
+};
+$('ship-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if(st.sending) return;
+  const v = id => $(id).value.trim();
+  const err = $('ship-err'); err.textContent = '';
+  if(!v('s-name') || !v('s-tel') || !v('s-addr') || !v('s-payer')){ err.textContent = '받는 분 · 연락처 · 배송지 · 입금자명을 넣어 주세요.'; return; }
+  if(!/^[0-9\-\s]{9,15}$/.test(v('s-tel'))){ err.textContent = '받는 분 연락처를 숫자로 넣어 주세요.'; return; }
+  st.sending = true; $('send-btn').disabled = true; $('send-btn').textContent = '보내는 중…';
+  try{
+    const r = await 접수({요청:'주문', 받는분:v('s-name'), 받는분연락처:v('s-tel'), 배송지:v('s-addr'), 입금자명:v('s-payer'), 현장명:v('s-site'), 요청사항:v('s-memo'),
+      품목: st.cart.map(it => ({제품키:it.제품키, 가로:it.가로, 세로:it.세로, 옵션:it.옵션, 수량:it.수량, 메모:it.메모}))});
+    if(r.상태 === 'ok') return showDone(r);
+    let t = 접수문구[r.상태] || r.안내 || '접수하지 못했습니다. 잠시 뒤 다시 보내 주세요.';
+    if(r.상태 === '품목 오류' && Array.isArray(r.품목)){
+      const bad = r.품목.map((x, i) => x.상태 !== 'ok' ? (i + 1) + '번(' + x.상태 + ')' : '').filter(Boolean);
+      if(bad.length) t += ' — ' + bad.join(', ');
+    }
+    if(r.상태 === '입력 오류' && r.안내) t = r.안내;
+    err.textContent = t;
+  }catch(ex){
+    err.textContent = '연결이 끊겼습니다. 잠시 뒤 다시 보내 주세요.';
+  }finally{
+    st.sending = false; $('send-btn').disabled = false; $('send-btn').textContent = '주문 보내기';
+  }
+});
+function showDone(r){
+  st.cart = []; renderCart();
+  ['sec-product','sec-size','sec-opt','sec-cart','sec-ship'].forEach(id => $(id).hidden = true);
+  $('summary').hidden = true; $('bar').hidden = true;
+  const d = $('sec-done');
+  d.innerHTML = `<p class="step" style="justify-content:center"><b>✓</b>접수됐습니다</p>
+    <span class="no">${esc(r.접수번호)}</span>
+    <h3>합계 ${won(r.합계)}</h3>
+    ${r.입금계좌 ? `<div class="acct" style="text-align:left">입금하실 곳<b>${esc(r.입금계좌)}</b></div>` : ''}
+    <p>입금이 확인되면 제작에 들어갑니다. 접수번호를 문자로 알려 주시면 빨리 찾을 수 있어요.</p>
+    <button type="button" class="btn wide" onclick="location.reload()">새 주문 하기</button>`;
+  d.hidden = false; d.classList.add('reveal');
+  scrollTo({top:0, behavior:'smooth'});
+}
+
+// ── 0. 링크·본인 확인 ──
+function gateMsg(html){ $('gate-msg').innerHTML = html; $('gate-msg').hidden = false; }
+async function startGate(){
+  if(!열쇠 || !접수창구){
+    gateMsg(`<p class="step"><b>!</b>주문 링크로 열어 주세요</p><p class="empty">이 페이지는 방사몰에서 문자로 보내 드린 <b>개인 주문 링크</b>로만 열립니다. 링크를 받지 못하셨다면 전화로 문의해 주세요.</p>`);
+    return;
+  }
+  try{
+    const r = await 접수({요청:'열쇠확인'});
+    if(r.상태 !== 'ok'){ gateMsg(`<p class="step"><b>!</b>열 수 없는 링크입니다</p><p class="empty">${esc(접수문구['링크 오류'])}</p>`); return; }
+    $('gate-msg').hidden = true; $('pin-form').hidden = false; $('pin').focus();
+  }catch(e){
+    gateMsg(`<div class="err-box">연결이 원활하지 않습니다. 잠시 뒤 새로고침해 주세요.</div>`);
+  }
+}
+$('pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4); });
+$('pin-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pin = $('pin').value; const err = $('pin-err'); err.textContent = '';
+  if(pin.length !== 4){ err.textContent = '숫자 4개를 넣어 주세요.'; return; }
+  $('pin-btn').disabled = true;
+  try{
+    st.pin = pin;
+    const r = await 접수({요청:'확인'});
+    if(r.상태 === 'ok') return openApp(r);
+    st.pin = '';
+    if(r.상태 === '뒷자리 오류') err.textContent = '번호가 맞지 않습니다.' + (r.남은횟수 != null ? ` (남은 기회 ${r.남은횟수}번)` : '');
+    else err.textContent = 접수문구[r.상태] || '확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  }catch(ex){ st.pin = ''; err.textContent = '연결이 끊겼습니다. 다시 눌러 주세요.'; }
+  finally{ $('pin-btn').disabled = false; }
+});
+function openApp(r){
+  $('gate').hidden = true; $('app').hidden = false; $('bar').hidden = false;
+  $('who').textContent = r.상호 + ' 님';
+  const b = r.기본 || {};
+  if(b.받는분) $('s-name').value = b.받는분;
+  if(b.연락처) $('s-tel').value = b.연락처;
+  if(b.배송지) $('s-addr').value = b.배송지;
+  if(r.입금계좌){ $('acct').hidden = false; $('acct').innerHTML = `입금하실 곳<b>${esc(r.입금계좌)}</b>`; }
+  render(); loadProducts();
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-render();
-loadProducts();
+startGate();
 </script>
 </body>
 </html>
