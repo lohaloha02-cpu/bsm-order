@@ -620,7 +620,7 @@ async function startGate(){
   }
   // 이 휴대폰에서 전에 확인했으면 뒷자리 없이 바로 열고, 확인은 뒤에서 함
   const 기억 = 보관.get(기억키);
-  if(기억 && /^d{4}$/.test(기억.pin)){
+  if(기억 && /^[0-9]{4}$/.test(기억.pin)){
     st.pin = 기억.pin;
     openApp({상호: 기억.상호 || ''}, true);
     try{
