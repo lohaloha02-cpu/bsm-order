@@ -1300,7 +1300,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     let 공급 = 0, 빠짐 = false, 원합 = 0;
     견.items.forEach((it, i) => {
       const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value), c = 매입단가(it);
-      $('qR' + i).innerHTML = p ? '1개당 마진 <b>' + 쉼(Math.round(p - c)) + '원</b> · 마진율 <b>' + 율(p, c) + '%</b>' : '';
+      $('qR' + i).innerHTML = p ? '1개당 마진 <b>' + 쉼(Math.round(p - c)) + '원</b> · 마진율 <b>' + 율(p, c) + '%</b>' : '방사몰 구입가 1개 <b>' + 쉼(Math.round(c)) + '원</b> (부가세 별도)';
       if(!q || !p) 빠짐 = true; else { 공급 += q * p; 원합 += q * c; }
     });
     $('qMrate').textContent = !빠짐 && 공급 ? '전체 마진 ' + 쉼(Math.round(공급 - 원합)) + '원 · 마진율 ' + 율(공급, 원합) + '% (부가세 별도, 판매가 기준)' : '';
