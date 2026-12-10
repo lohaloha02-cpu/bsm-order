@@ -526,15 +526,25 @@ function schedule(){
   steps();
   const need = missing();
   if(need){ st.phase = 'need'; st.needText = need; st.result = null; seq++; render(); return; }
+  // 이 화면에서 이미 계산한 치수·옵션이면 바로 보여 줌
+  const 미리 = 가격기억 && 가격기억.get(가격요청키());
+  if(미리){ seq++; st.result = 미리; st.phase = 'done'; render(); return; }
   st.phase = 'loading'; render();
-  timer = setTimeout(quote, 450);
+  timer = setTimeout(quote, 250);
 }
-async function quote(){
-  const my = ++seq;
+var 가격기억 = new Map();
+function 가격요청(){
   const 옵션 = {};
   st.optDefs.forEach(o => { if(!o.입력 && st.opt[o.이름]) 옵션[o.이름] = st.opt[o.이름]; });
+  return {요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q};
+}
+function 가격요청키(){ return JSON.stringify(가격요청()); }
+async function quote(){
+  const my = ++seq;
+  const 요청 = 가격요청(), 키 = JSON.stringify(요청);
   try{
-    const r = await ask({요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q});
+    const r = await ask(요청);
+    if(r && r.상태 === 'ok') 가격기억.set(키, r);
     if(my !== seq) return;
     st.result = r; st.phase = 'done';
   }catch(e){
@@ -848,7 +858,8 @@ function 확인반영(r){
   보관.set(기억키, {pin: st.pin, 상호: r.상호});
   $('who').textContent = r.상호 + ' 님';
   const b = r.기본 || {};
-  if(b.받는분 && !$('s-name').value) $('s-name').value = b.받는분;
+  const 받는분 = b.받는분 || r.상호;   // 처음 주문이면 받는 분 = 상호
+  if(받는분 && !$('s-name').value) $('s-name').value = 받는분;
   if(b.연락처 && !$('s-tel').value) $('s-tel').value = b.연락처;
   if(b.배송지 && !$('s-addr').value) $('s-addr').value = b.배송지;
   st.accts = (r.입금계좌 && typeof r.입금계좌 === 'object') ? r.입금계좌 : {};
