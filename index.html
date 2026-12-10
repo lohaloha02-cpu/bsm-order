@@ -196,6 +196,39 @@
   .done h3{font-size:22px; margin:6px 0}
   .done p{color:var(--muted); margin:6px 0}
   .bar .btn{min-height:44px; margin-top:10px; width:100%}
+  /* 내 고객용 견적서 (회원·거래처가 자기 사업자로 최종 고객에게 보냄) */
+  .qopen-btn{width:100%; margin-top:14px; font:inherit; font-size:16px; font-weight:700; min-height:52px; border-radius:12px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer}
+  .qwrap{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center}
+  .qwrap[hidden]{display:none}
+  .qsheet{background:var(--card); color:var(--text); width:100%; max-width:560px; max-height:94vh; overflow:auto; border-radius:22px 22px 0 0; padding:18px 18px calc(20px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+  @media (min-width:640px){ .qwrap{align-items:center} .qsheet{border-radius:22px} }
+  .qhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+  .qhead h2{font-size:21px; margin:0}
+  .qx{font:inherit; font-size:18px; border:0; background:var(--soft); color:var(--text); width:44px; height:44px; border-radius:50%; cursor:pointer}
+  .qinfo{margin:0 0 6px; font-size:14px; color:var(--muted)}
+  .qlab{display:block; font-size:14px; font-weight:500; color:var(--muted); margin:14px 0 6px}
+  .qin{width:100%; font:inherit; font-size:16px; padding:12px; border:1.5px solid transparent; border-radius:12px; background:var(--soft); color:var(--text)}
+  .qin:focus{background:#fff; border-color:var(--ink); outline:none}
+  .qseg{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .qseg .chip{justify-content:center}
+  .qrow{border-top:1px solid var(--line); padding:12px 0 2px; margin-top:12px}
+  .qrow .t{margin:0; font-weight:700; font-size:15px}
+  .qrow .d{margin:2px 0 0; font-size:13px; color:var(--muted)}
+  .qrow .g{display:grid; grid-template-columns:1fr 1.6fr; gap:10px}
+  .qsum{margin:12px 0 0; font-size:14px; color:var(--muted)}
+  .qsum b{color:var(--text)}
+  .qerr{margin:12px 0 0; color:var(--orange); font-size:14px; font-weight:500}
+  .qgo{width:100%; margin-top:16px; font:inherit; font-size:16px; font-weight:700; min-height:52px; border:0; border-radius:12px; background:var(--ink); color:var(--yellow); cursor:pointer}
+  .qgo.light{background:var(--yellow); color:var(--ink)}
+  .qgo:disabled{opacity:.5}
+  .qacts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .qback{margin-top:10px; font:inherit; font-size:14px; border:0; background:none; color:var(--muted); cursor:pointer; padding:10px 0}
+  .qnote{margin:10px 0 0; font-size:12.5px; color:var(--muted)}
+  #qImg{width:100%; border-radius:12px; border:1px solid var(--line); display:block}
+  .qme{margin-top:16px; background:var(--soft); border-radius:14px; padding:4px 14px 14px}
+  .qme summary{cursor:pointer; font-weight:700; font-size:15px; padding:12px 0 2px}
+  .qme .qin{background:#fff}
+  .qtoast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--yellow); padding:10px 16px; border-radius:999px; font-size:14px; z-index:70}
 </style>
 </head>
 <body>
@@ -284,6 +317,7 @@
         <ul class="cart" id="cart"></ul>
         <div class="cart-total"><span>합계</span><strong id="cart-total">0원</strong></div>
         <p class="hint">다른 제품도 더 담을 수 있어요. 위에서 다시 고르면 됩니다.</p>
+        <button type="button" class="qopen-btn" id="qOpenBtn">내 고객에게 보낼 견적서 만들기</button>
       </section>
 
       <section class="card" id="sec-ship" hidden>
@@ -319,6 +353,47 @@
 </main>
 
 <div class="bar" id="bar" aria-live="polite" hidden></div>
+<div class="qwrap" id="qWrap" hidden role="dialog" aria-modal="true" aria-labelledby="qTitle">
+  <div class="qsheet">
+    <div class="qhead"><h2 id="qTitle">내 고객 견적서</h2><button class="qx" id="qClose" type="button" aria-label="닫기">✕</button></div>
+    <div id="qForm">
+      <p class="qinfo">담은 품목으로 <b>내 사업자 이름</b>의 견적서를 만들어 고객에게 보냅니다. 방사몰 가격·마진은 견적서에 나오지 않습니다.</p>
+      <label class="qlab" for="qName">고객 성함</label>
+      <input class="qin" id="qName" placeholder="예: 홍길동" autocomplete="off" maxlength="30">
+      <label class="qlab" for="qMargin">내 마진율 (판매가 기준 %)</label>
+      <input class="qin" id="qMargin" inputmode="decimal" autocomplete="off" placeholder="예: 30" maxlength="5">
+      <p class="qlab">부가세</p>
+      <div class="qseg" id="qVat"><button type="button" class="chip" data-v="포함" aria-pressed="false">부가세 포함</button><button type="button" class="chip" data-v="없이" aria-pressed="false">부가세 없이</button></div>
+      <div id="qRows"></div>
+      <p class="qsum" id="qSum"></p>
+      <label class="qlab" for="qMemo">비고 (안 써도 돼요)</label>
+      <input class="qin" id="qMemo" placeholder="예: 설치비 포함" autocomplete="off" maxlength="80">
+      <details class="qme" id="qMe">
+        <summary>내 사업자 정보 (처음 한 번)</summary>
+        <label class="qlab" for="qS상호">상호 *</label><input class="qin" id="qS상호" maxlength="40">
+        <label class="qlab" for="qS번호">사업자등록번호 *</label><input class="qin" id="qS번호" inputmode="numeric" maxlength="12" placeholder="000-00-00000">
+        <label class="qlab" for="qS대표">대표자 *</label><input class="qin" id="qS대표" maxlength="20">
+        <label class="qlab" for="qS연락처">연락처</label><input class="qin" id="qS연락처" inputmode="tel" maxlength="15" placeholder="010-0000-0000">
+        <label class="qlab" for="qS주소">주소</label><input class="qin" id="qS주소" maxlength="80">
+        <label class="qlab" for="qS업태">업태</label><input class="qin" id="qS업태" maxlength="40" placeholder="예: 건설업">
+        <label class="qlab" for="qS종목">종목</label><input class="qin" id="qS종목" maxlength="60" placeholder="예: 방충망 시공">
+        <label class="qlab" for="qS계좌">입금 계좌 (부가세 포함 견적)</label><input class="qin" id="qS계좌" maxlength="60" placeholder="예: 신한 110-000-000000 (예금주 홍길동)">
+        <label class="qlab" for="qS계좌2">입금 계좌 (부가세 없이 견적, 같으면 비워 두기)</label><input class="qin" id="qS계좌2" maxlength="60">
+        <p class="qnote">이 휴대폰에만 저장되고 방사몰로 보내지지 않습니다.</p>
+      </details>
+      <p class="qerr" id="qErr" hidden></p>
+      <button class="qgo" id="qMake" type="button">견적서 만들기</button>
+    </div>
+    <div id="qOut" hidden>
+      <img id="qImg" alt="견적서 이미지">
+      <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
+      <button class="qback" id="qBack" type="button">← 다시 고치기</button>
+      <p class="qnote">저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
+    </div>
+  </div>
+</div>
+<div class="qtoast" id="qToast" hidden></div>
+
 <div class="ds-pop" id="ds-pop" hidden role="dialog" aria-modal="true" aria-labelledby="ds-title">
   <div class="ds-box">
     <div class="ds-head"><p id="ds-title">대신화물 영업점 조회</p><button type="button" class="mini" id="ds-close">닫기</button></div>
@@ -954,6 +1029,185 @@ document.addEventListener('click', async e => {
   clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '계좌번호 복사'; b.classList.remove('ok'); }, 2000);
 });
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ── 내 고객 견적서: 담은 품목 + 내 마진 → 내 사업자 이름 견적서 이미지 (방사몰 가격·마진은 안 들어감) ──
+(function(){
+  const 쉼 = n => Number(n || 0).toLocaleString('ko-KR');
+  const 숫 = v => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+  const 견 = { 부가: 보관.get('q_vat') === '없이' ? '없이' : '포함', blob: null, url: '', 파일: '' };
+  const 내칸 = ['상호','번호','대표','연락처','주소','업태','종목','계좌','계좌2'];
+  function 알림(t){ const el = $('qToast'); el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2200); }
+  function 내정보(){ const o = {}; 내칸.forEach(k => o[k] = $('qS' + k).value.trim()); return o; }
+  function 내정보채우기(){
+    const o = 보관.get('seller') || {};
+    if(!o.상호 && $('who').textContent) o.상호 = $('who').textContent.replace(/\s*님$/, '');
+    내칸.forEach(k => { if(o[k] && !$('qS' + k).value) $('qS' + k).value = o[k]; });
+    $('qMe').open = !(o.상호 && o.번호 && o.대표);
+  }
+  $('qS번호').addEventListener('input', e => { const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 10); e.target.value = d.length < 4 ? d : d.length < 6 ? d.slice(0,3) + '-' + d.slice(3) : d.slice(0,3) + '-' + d.slice(3,5) + '-' + d.slice(5); });
+  // 방사몰 금액(부가세 포함) → 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도, 100원 단위)
+  function 내단가(it){
+    const m = parseFloat($('qMargin').value); const 원가 = it.금액 / it.수량 / 1.1;
+    if(!(m >= 0) || m >= 100) return 0;
+    return Math.round(원가 / (1 - m / 100) / 100) * 100;
+  }
+  function 부가표시(){ Array.from($('qVat').children).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 견.부가))); }
+  Array.from($('qVat').children).forEach(b => b.onclick = () => { 견.부가 = b.dataset.v; 보관.set('q_vat', 견.부가); 부가표시(); 합계(); });
+  function 줄그리기(){
+    const box = $('qRows'); box.innerHTML = '';
+    st.cart.forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'qrow';
+      d.innerHTML = '<p class="t"></p><p class="d"></p><div class="g">' +
+        `<div><label class="qlab" for="qQ${i}">수량</label><input class="qin" id="qQ${i}" inputmode="numeric" autocomplete="off"></div>` +
+        `<div><label class="qlab" for="qP${i}">내 판매 단가 (부가세 별도)</label><input class="qin" id="qP${i}" inputmode="numeric" autocomplete="off" placeholder="마진율을 넣으면 자동"></div></div>`;
+      d.querySelector('.t').textContent = (st.cart.length > 1 ? (i + 1) + ') ' : '') + it.이름;
+      d.querySelector('.d').textContent = 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm' + (Object.values(it.옵션).length ? ' · ' + Object.values(it.옵션).join(' · ') : '');
+      box.appendChild(d);
+      $('qQ' + i).value = it.수량;
+    });
+    단가채우기();
+  }
+  function 단가채우기(){ st.cart.forEach((it, i) => { const p = 내단가(it); $('qP' + i).value = p ? 쉼(p) : ''; }); 합계(); }
+  function 합계(){
+    let 공급 = 0, 빠짐 = false;
+    st.cart.forEach((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value); if(!q || !p) 빠짐 = true; else 공급 += q * p; });
+    if(!st.cart.length || 빠짐){ $('qSum').innerHTML = ''; return; }
+    if(견.부가 === '없이'){ $('qSum').innerHTML = '<b>합계 ' + 쉼(공급) + '원</b> (부가세 없이)'; return; }
+    const 부 = Math.round(공급 * 0.1);
+    $('qSum').innerHTML = '공급가액 ' + 쉼(공급) + '원 · 부가세 ' + 쉼(부) + '원 · <b>합계 ' + 쉼(공급 + 부) + '원</b>';
+  }
+  $('qMargin').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); 보관.set('q_margin', e.target.value); 단가채우기(); });
+  $('qRows').addEventListener('input', e => { const el = e.target; if(el.tagName !== 'INPUT') return; const n = 숫(el.value); el.value = n ? 쉼(n) : ''; 합계(); });
+  function 열기(){
+    if(!st.cart.length){ 알림('품목을 주문 목록에 담은 뒤 눌러 주세요'); return; }
+    if(!$('qMargin').value && 보관.get('q_margin')) $('qMargin').value = 보관.get('q_margin');
+    줄그리기(); 부가표시(); 내정보채우기();
+    $('qErr').hidden = true; $('qForm').hidden = false; $('qOut').hidden = true; $('qWrap').hidden = false;
+    if(!$('qName').value) setTimeout(() => $('qName').focus(), 60);
+  }
+  function 닫기(){ $('qWrap').hidden = true; }
+  $('qOpenBtn').onclick = 열기; $('qClose').onclick = 닫기;
+  $('qWrap').addEventListener('click', e => { if(e.target === $('qWrap')) 닫기(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('qWrap').hidden) 닫기(); });
+  $('qBack').onclick = () => { $('qOut').hidden = true; $('qForm').hidden = false; };
+
+  function 한글금액(n){
+    const 수 = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], 작 = ['', '십', '백', '천'], 큰 = ['', '만', '억', '조'];
+    n = Math.floor(n); if(!n) return '영'; let out = '', i = 0;
+    while(n > 0){ const 조각 = n % 10000; let t = ''; for(let j = 0; j < 4; j++){ const d = Math.floor(조각 / 10 ** j) % 10; if(d) t = 수[d] + 작[j] + t; } if(t) out = t + 큰[i] + out; n = Math.floor(n / 10000); i++; }
+    return out;
+  }
+  const 두 = n => (n < 10 ? '0' : '') + n;
+  function 글꼴준비(){ if(!document.fonts || !document.fonts.load) return Promise.resolve(); return Promise.all([document.fonts.load('500 20px GmarketSans'), document.fonts.load('700 20px GmarketSans')]).catch(() => {}); }
+
+  function 그리기(o){
+    const W = 1080, P = 60, 안 = W - P * 2, s = o.사업자;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = 3600; const x = cv.getContext('2d');
+    const F = (px, w) => (w || 500) + ' ' + px + 'px GmarketSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const 검정 = '#1E1E1E', 회색 = '#6B6B6B', 선 = '#DADADA', 노랑 = '#FFD42F';
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, cv.height); x.textBaseline = 'alphabetic';
+    const 글 = (t, X, Y, px, w, c, al) => { x.font = F(px, w); x.fillStyle = c || 검정; x.textAlign = al || 'left'; x.fillText(t, X, Y); };
+    function 줄나눔(t, max, px, w){
+      x.font = F(px, w); const 줄 = []; let 지금 = '';
+      String(t).split('').forEach(ch => { const 시험 = 지금 + ch;
+        if(x.measureText(시험).width > max && 지금){ const sp = 지금.lastIndexOf(' '); if(sp > 지금.length * 0.5){ 줄.push(지금.slice(0, sp)); 지금 = 지금.slice(sp + 1) + ch; } else { 줄.push(지금); 지금 = ch.trim() ? ch : ''; } }
+        else 지금 = 시험; });
+      if(지금) 줄.push(지금); return 줄;
+    }
+    function 둥근(X, Y, w, h, r, fill, stroke){ x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); if(fill){ x.fillStyle = fill; x.fill(); } if(stroke){ x.strokeStyle = stroke; x.lineWidth = 2; x.stroke(); } }
+    const 가로선 = (Y, c, lw) => { x.fillStyle = c || 선; x.fillRect(P, Y, 안, lw || 2); };
+
+    x.fillStyle = 노랑; x.fillRect(0, 0, W, 14);
+    let y = P + 20;
+    줄나눔(s.상호, 안 - 330, 38, 700).slice(0, 2).forEach((t, i) => 글(t, P, y + 44 + i * 46, 38, 700));
+    글('견적일  ' + o.날짜, W - P, y + 22, 24, 500, 회색, 'right');
+    글('No. ' + o.번호, W - P, y + 56, 22, 500, 회색, 'right');
+    y += 130;
+    글('견 적 서', W / 2, y + 40, 72, 700, 검정, 'center'); y += 80;
+    x.fillStyle = 검정; x.fillRect(W / 2 - 60, y, 120, 6); y += 60;
+    글(o.고객 + ' 님 귀하', P, y + 40, 44, 700); y += 70;
+    글('아래와 같이 견적합니다.', P, y + 26, 26, 500, 회색); y += 64;
+
+    const bh = 170; 둥근(P, y, 안, bh, 22, 검정);
+    글(o.없이 ? '합계 금액 (부가세 없음)' : '합계 금액 (부가세 포함)', P + 34, y + 58, 26, 500, '#CFCFCF');
+    글('일금 ' + 한글금액(o.합계) + '원정', P + 34, y + 130, 26, 500, '#FFFFFF');
+    글('₩' + 쉼(o.합계), W - P - 34, y + 120, 64, 700, 노랑, 'right');
+    y += bh + 50;
+
+    const c수 = 110, c단 = 200, c금 = 220, c품 = 안 - c수 - c단 - c금;
+    const X품 = P, X수 = P + c품, X단 = X수 + c수, X금 = X단 + c단;
+    x.fillStyle = '#F2F2F2'; x.fillRect(P, y, 안, 64);
+    글('품명 / 규격', X품 + 22, y + 42, 24, 700, '#333'); 글('수량', X수 + c수 / 2, y + 42, 24, 700, '#333', 'center');
+    글('단가', X단 + c단 - 18, y + 42, 24, 700, '#333', 'right'); 글('금액', X금 + c금 - 22, y + 42, 24, 700, '#333', 'right');
+    y += 64;
+    o.품목.forEach((it, idx) => {
+      const ty = y + 28;
+      const 이름줄 = 줄나눔((o.품목.length > 1 ? (idx + 1) + '. ' : '') + it.품명, c품 - 40, 30, 700);
+      이름줄.forEach((t, i) => 글(t, X품 + 22, ty + 22 + i * 40, 30, 700));
+      let ny = ty + 22 + (이름줄.length - 1) * 40;
+      글(it.규격, X품 + 22, ny + 44, 25, 500, '#444'); ny += 44;
+      it.옵션.forEach(op => 줄나눔(op, c품 - 40, 23, 500).forEach(t => { ny += 36; 글(t, X품 + 22, ny, 23, 500, 회색); }));
+      글(쉼(it.수량), X수 + c수 / 2, ty + 22, 28, 500, 검정, 'center');
+      글(쉼(it.단가), X단 + c단 - 18, ty + 22, 28, 500, 검정, 'right');
+      글(쉼(it.금액), X금 + c금 - 22, ty + 22, 28, 700, 검정, 'right');
+      y = ny + 30;
+      if(idx < o.품목.length - 1){ x.fillStyle = '#E6E6E6'; x.fillRect(P, y, 안, 2); y += 2; }
+    });
+    가로선(y, '#BDBDBD'); y += 22;
+    const 합줄 = (라벨, 값, 굵게) => { 글(라벨, X단 - 60, y + 34, 26, 굵게 ? 700 : 500, 굵게 ? 검정 : '#444', 'right'); 글(값, W - P - 22, y + 34, 굵게 ? 34 : 28, 굵게 ? 700 : 500, 검정, 'right'); y += 52; };
+    if(!o.없이){ 합줄('공급가액', 쉼(o.공급) + '원'); 합줄('부가세 (10%)', 쉼(o.부가세) + '원'); 가로선(y + 4, 검정, 3); y += 14; 합줄('합계 (부가세 포함)', 쉼(o.합계) + '원', true); }
+    else { 가로선(y + 4, 검정, 3); y += 14; 합줄('합계 (부가세 없음)', 쉼(o.합계) + '원', true); }
+    y += 26;
+    if(o.비고){ const 줄 = 줄나눔(o.비고, 안 - 160, 25, 500), mh = 40 + 줄.length * 38; 둥근(P, y, 안, mh, 16, '#FAFAFA', 선); 글('비고', P + 28, y + 46, 25, 700, '#333'); 줄.forEach((t, i) => 글(t, P + 120, y + 46 + i * 38, 25, 500, '#333')); y += mh + 34; }
+    if(o.계좌){ const 줄 = 줄나눔(o.계좌, 안 - 200, 27, 700), kh = 44 + 줄.length * 40; 둥근(P, y, 안, kh, 16, '#FFF8D6', '#F0D25A'); 글('입금 계좌', P + 28, y + 50, 25, 700, '#333'); 줄.forEach((t, i) => 글(t, P + 170, y + 50 + i * 40, 27, 700, 검정)); y += kh + 34; }
+    글('공급자', P, y + 30, 28, 700); y += 50;
+    const 행 = [['상호', s.상호], ['등록번호', s.번호], ['대표자', s.대표], ['연락처', s.연락처], ['주소', s.주소], ['업태', s.업태], ['종목', s.종목]].filter(r => r[1]);
+    const 라벨폭 = 170, top = y;
+    행.forEach((r, i) => { const 줄 = 줄나눔(r[1], 안 - 라벨폭 - 44, 24, 500), rh = Math.max(60, 26 + 줄.length * 34);
+      x.fillStyle = '#F5F5F5'; x.fillRect(P, y, 라벨폭, rh); 글(r[0], P + 22, y + 39, 23, 700, '#444');
+      줄.forEach((t, k) => 글(t, P + 라벨폭 + 22, y + 39 + k * 34, 24, 500, 검정)); y += rh;
+      if(i < 행.length - 1){ x.fillStyle = 선; x.fillRect(P, y - 1, 안, 2); } });
+    둥근(P, top, 안, y - top, 0, null, '#BDBDBD'); y += 40;
+    글(s.상호 + '  ·  ' + s.번호, W / 2, y + 20, 21, 500, '#9A9A9A', 'center'); y += 50;
+    const out = document.createElement('canvas'); out.width = W; out.height = Math.ceil(y + 10);
+    const ox = out.getContext('2d'); ox.fillStyle = '#FFFFFF'; ox.fillRect(0, 0, W, out.height); ox.drawImage(cv, 0, 0);
+    ox.fillStyle = 노랑; ox.fillRect(0, out.height - 10, W, 10);
+    return out;
+  }
+
+  $('qMake').onclick = () => {
+    const 고객 = $('qName').value.trim(), s = 내정보();
+    const 품 = st.cart.map((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value);
+      return { 품명: it.이름, 규격: 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: Object.values(it.옵션).concat(it.메모 ? [it.메모] : []), 수량: q, 단가: p, 금액: q * p }; });
+    const 오류 = !고객 ? '고객 성함을 넣어 주세요.' : 품.some(x => !x.수량) ? '수량을 넣어 주세요.' : 품.some(x => !x.단가) ? '내 판매 단가를 넣어 주세요. (마진율을 넣으면 자동으로 들어가요)'
+      : !(s.상호 && s.대표) || s.번호.replace(/[^0-9]/g, '').length !== 10 ? '아래 "내 사업자 정보"에 상호·사업자등록번호·대표자를 넣어 주세요.' : '';
+    if(오류){ $('qErr').textContent = 오류; $('qErr').hidden = false; if(/사업자 정보/.test(오류)) $('qMe').open = true; return; }
+    $('qErr').hidden = true; 보관.set('seller', s);
+    const t = new Date(), 날짜 = t.getFullYear() + '-' + 두(t.getMonth() + 1) + '-' + 두(t.getDate());
+    const 공급 = 품.reduce((a, x) => a + x.금액, 0), 없이 = 견.부가 === '없이', 부 = 없이 ? 0 : Math.round(공급 * 0.1);
+    const o = { 사업자: s, 고객, 날짜, 번호: 'Q' + 날짜.replace(/-/g, '') + '-' + 두(t.getHours()) + 두(t.getMinutes()),
+      품목: 품, 공급, 부가세: 부, 합계: 공급 + 부, 없이, 계좌: 없이 ? (s.계좌2 || s.계좌) : s.계좌, 비고: $('qMemo').value.trim() };
+    $('qMake').disabled = true; $('qMake').textContent = '만드는 중…';
+    글꼴준비().then(() => {
+      const cv = 그리기(o);
+      견.파일 = '견적서_' + 고객.replace(/[\\/:*?"<>|\s]+/g, '') + '_' + 날짜 + '.png';
+      cv.toBlob(blob => {
+        $('qMake').disabled = false; $('qMake').textContent = '견적서 만들기';
+        if(!blob){ $('qErr').textContent = '이미지를 만들지 못했어요. 다시 눌러 주세요.'; $('qErr').hidden = false; return; }
+        if(견.url) URL.revokeObjectURL(견.url);
+        견.blob = blob; 견.url = URL.createObjectURL(blob); $('qImg').src = 견.url;
+        $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.qsheet').scrollTop = 0;
+      }, 'image/png');
+    });
+  };
+  $('qSave').onclick = () => { if(!견.blob) return;
+    try{ const a = document.createElement('a'); a.href = 견.url; a.download = 견.파일; document.body.appendChild(a); a.click(); a.remove(); 알림('이미지를 저장했어요 (안 되면 이미지를 길게 눌러 저장)'); }
+    catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); } };
+  $('qShare').onclick = () => { if(!견.blob) return; let f = null;
+    try{ f = new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){}
+    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], title:'견적서'}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+    else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
+})();
 
 startGate();
 if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
