@@ -222,6 +222,17 @@
       </div>
       <p class="form-err" id="pin-err" role="alert"></p>
     </form>
+    <form id="mem-form" hidden autocomplete="off">
+      <p class="step"><b>✓</b>방사몰 회원 확인</p>
+      <p class="label">방사몰 가입 때 넣은 <b>휴대폰 번호</b>와 <b>사업자번호 끝 5자리</b>를 넣어 주세요.</p>
+      <label class="field"><p class="label">휴대폰 번호</p>
+        <input id="m-tel" class="text" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel"></label>
+      <label class="field"><p class="label">사업자번호 끝 5자리</p>
+        <input id="m-biz" class="text" inputmode="numeric" maxlength="5" placeholder="•••••"></label>
+      <button class="btn wide" id="mem-btn" type="submit">확인하고 시작하기</button>
+      <p class="form-err" id="mem-err" role="alert"></p>
+      <p class="empty" style="margin-top:12px">한 번 확인하면 이 휴대폰에서는 다음부터 바로 열립니다. 사업자 회원이 아니거나 확인이 안 되면 전화로 문의해 주세요.</p>
+    </form>
   </section>
 
   <div class="layout" id="app" hidden>
@@ -812,7 +823,10 @@ function showDone(r){
 function gateMsg(html){ $('gate-msg').innerHTML = html; $('gate-msg').hidden = false; }
 async function startGate(){
   if(!열쇠 || !접수창구){
-    gateMsg(`<p class="step"><b>!</b>주문 링크로 열어 주세요</p><p class="empty">이 페이지는 방사몰에서 문자로 보내 드린 <b>개인 주문 링크</b>로만 열립니다. 링크를 받지 못하셨다면 전화로 문의해 주세요.</p>`);
+    // 개인 링크 없이 열면 (방사몰 배너) → 회원 확인. 전에 이 휴대폰에서 확인했으면 그 링크로 바로 감
+    const 내링크 = 보관.get('member_k');
+    if(내링크 && /^[A-Za-z0-9]{20,64}$/.test(내링크)){ location.replace('?k=' + 내링크); return; }
+    $('gate-msg').hidden = true; $('mem-form').hidden = false; $('m-tel').focus();
     return;
   }
   // 이 휴대폰에서 전에 확인했으면 뒷자리 없이 바로 열고, 확인은 뒤에서 함
@@ -850,9 +864,34 @@ $('pin-form').addEventListener('submit', async e => {
   }catch(ex){ st.pin = ''; err.textContent = '연결이 끊겼습니다. 다시 눌러 주세요.'; }
   finally{ $('pin-btn').disabled = false; }
 });
+// 방사몰 회원 확인 (배너로 들어온 경우)
+$('m-tel').addEventListener('input', e => {
+  const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 11);
+  e.target.value = d.length < 4 ? d : d.length < 8 ? d.slice(0,3) + '-' + d.slice(3) : d.slice(0,3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
+});
+$('m-biz').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 5); });
+$('mem-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const tel = $('m-tel').value.replace(/[^0-9]/g, ''), biz = $('m-biz').value; const err = $('mem-err'); err.textContent = '';
+  if(!/^01[0-9]{8,9}$/.test(tel)){ err.textContent = '휴대폰 번호를 확인해 주세요.'; $('m-tel').focus(); return; }
+  if(biz.length !== 5){ err.textContent = '사업자번호 끝 5자리를 넣어 주세요.'; $('m-biz').focus(); return; }
+  $('mem-btn').disabled = true; $('mem-btn').textContent = '확인하는 중…';
+  try{
+    const r = await 접수({요청:'회원확인', 휴대폰: tel, 사업자5: biz});
+    if(r.상태 === 'ok' && /^[A-Za-z0-9]{20,64}$/.test(r.열쇠 || '')){
+      보관.set('me_' + r.열쇠.slice(0, 12), {pin: tel.slice(-4), 상호: r.상호});   // 다음 화면에서 뒷자리 없이 바로 열림
+      보관.set('member_k', r.열쇠);
+      location.replace('?k=' + r.열쇠);
+      return;
+    }
+    if(r.상태 === '회원 오류') err.textContent = '가입 정보와 맞지 않습니다.' + (r.남은횟수 != null ? ` (남은 기회 ${r.남은횟수}번)` : '');
+    else err.textContent = (r.상태 === '입력 오류' && r.안내) || 접수문구[r.상태] || '확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  }catch(ex){ err.textContent = '연결이 끊겼습니다. 다시 눌러 주세요.'; }
+  $('mem-btn').disabled = false; $('mem-btn').textContent = '확인하고 시작하기';
+});
 // 이 휴대폰 기억하기: 링크별로 뒷자리와 상호만 저장 (배송지 같은 정보는 저장하지 않고 매번 창구에서 받음)
 const 기억키 = 'me_' + 열쇠.slice(0, 12);
-function 기억지우고처음으로(){ try{ localStorage.removeItem('bsm_' + 기억키); }catch(e){} location.reload(); }
+function 기억지우고처음으로(){ try{ localStorage.removeItem('bsm_' + 기억키); if(보관.get('member_k') === 열쇠) localStorage.removeItem('bsm_member_k'); }catch(e){} location.reload(); }
 function openApp(r, 미리){
   $('gate').hidden = true; $('app').hidden = false; $('bar').hidden = false;
   $('who').textContent = r.상호 ? r.상호 + ' 님' : '';
