@@ -349,17 +349,34 @@ async function ask(body){
   return r.json();
 }
 
-// 제조사를 먼저 고르는 분류: [제품키 둘째 칸, 화면에 보이는 이름] — 보이는 순서대로
+// 제조사를 먼저 고르는 분류: [제조사 키, 화면에 보이는 이름] — 보이는 순서대로 (원가계산기와 같은 이름)
 const 제조사묶음 = {
+  '탈부착방충망': [['하이산업','하이산업']],
+  '틀제작': [['성호알미늄','성호알미늄'], ['에이치에스','에이치에스']],
   '접이식': [['다우','다우솔루션'], ['제일','제일캐노피']],
-  '안전방범망': [['제일','제일캐노피'], ['메쉬원','메쉬원'], ['WATA','WATA']],
+  '안전방범망': [['제일','제일캐노피'], ['WATA','WATA대현상공'], ['메쉬원','메쉬원']],
   '자바라방충망': [['신우건업','신우건업'], ['집앤존','집앤존']],
 };
-const 제조사키 = p => p.제품키.split('_')[1] || '';
-const 제조사이름 = p => { const m = (제조사묶음[p.분류] || []).find(x => x[0] === 제조사키(p)); return m ? m[1] : ''; };
+// 제품키에 제조사 칸이 없는 분류는 분류 전체가 한 제조사
+const 통째제조사 = { '탈부착방충망': '하이산업' };
+// 제품키 하나를 다른 이름(제조사)으로 보여 줄 때 — 원가표는 같음
+const 따로이름 = {
+  '틀제작_한화': [['성호알미늄','한화샷시']],
+  '틀제작_AL·PVC': [['성호알미늄','AL틀'], ['에이치에스','PVC틀']],
+};
+// 한 제품이 화면에 나오는 모습들: [{mk: 제조사 키, short: 제조사 뒤 이름}]
+function 표시들(p){
+  if(따로이름[p.제품키]) return 따로이름[p.제품키].map(x => ({mk:x[0], short:x[1]}));
+  const a = p.제품키.split('_');
+  if(통째제조사[p.분류]) return [{mk:통째제조사[p.분류], short:a.slice(1).join(' ')}];
+  if(제조사묶음[p.분류]) return [{mk:a[1] || '', short:a.slice(2).join(' ') || a[1] || p.제품키}];
+  return [{mk:'', short:a.slice(1).join(' ') || p.제품키}];
+}
+const 지금표시 = p => 표시들(p).find(x => x.mk === st.mk) || 표시들(p)[0];
+const 제조사이름 = p => { const m = (제조사묶음[p.분류] || []).find(x => x[0] === 지금표시(p).mk); return m ? m[1] : ''; };
 // 모델 칩: 제조사로 묶인 분류는 제조사 뒤 이름만
-const modelShort = p => 제조사이름(p) ? (p.제품키.split('_').slice(2).join(' ') || p.제품키) : modelName(p);
-const modelName = p => 제조사이름(p) ? 제조사이름(p) + ' ' + p.제품키.split('_').slice(2).join(' ') : (p.제품키.split('_').slice(1).join(' ') || p.제품키);
+const modelShort = p => 지금표시(p).short;
+const modelName = p => 제조사이름(p) ? 제조사이름(p) + ' · ' + 지금표시(p).short : 지금표시(p).short;
 
 // ── 1. 제품 ──
 // 빠르게: 제품 목록·옵션은 가격이 아니라 보관해 두고 먼저 보여 줌 (가격은 항상 창구가 새로 계산)
@@ -406,12 +423,16 @@ function renderCats(){
 }
 function 고를모델(){
   const list = st.products.filter(p => p.분류 === st.cat);
-  return 제조사묶음[st.cat] ? list.filter(p => 제조사키(p) === st.mk) : list;
+  return 제조사묶음[st.cat] ? list.filter(p => 표시들(p).some(x => x.mk === st.mk)) : list;
 }
 function pickCat(c){
   st.cat = c; st.mk = null; renderCats();
   st.key = null; st.optDefs = []; st.opt = {}; st.same = false;
-  if(제조사묶음[c]){ renderMakers(); renderOpts(); renderModels(); schedule(); return; }
+  if(제조사묶음[c]){
+    const 있는 = 제조사묶음[c].filter(m => st.products.some(p => p.분류 === c && 표시들(p).some(x => x.mk === m[0])));
+    if(있는.length === 1){ pickMaker(있는[0][0]); return; }   // 제조사가 하나면 바로 고름
+    renderMakers(); renderOpts(); renderModels(); schedule(); return;
+  }
   renderMakers();
   const list = 고를모델();
   if(list.length === 1){ renderModels(); pickModel(list[0].제품키); } else { renderOpts(); renderModels(); schedule(); }
@@ -421,7 +442,7 @@ function renderMakers(){
   $('makers-wrap').hidden = !묶음;
   const box = $('makers'); box.innerHTML = '';
   if(!묶음) return;
-  묶음.filter(m => st.products.some(p => p.분류 === st.cat && 제조사키(p) === m[0]))
+  묶음.filter(m => st.products.some(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0])))
     .forEach(m => box.appendChild(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]))));
 }
 function pickMaker(k){
