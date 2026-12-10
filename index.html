@@ -186,6 +186,8 @@
   .cart-total strong{font-size:24px; font-weight:700}
   .acct{margin-top:16px; background:var(--soft); border-radius:12px; padding:14px; font-size:14px}
   .acct b{display:block; font-size:16px; margin-top:4px}
+  .copy-btn{display:inline-block; margin-top:8px; padding:7px 12px; border:1px solid var(--ink,#222); border-radius:8px; background:#fff; color:var(--ink,#222); font:inherit; font-size:13px; font-weight:700; cursor:pointer}
+  .copy-btn.ok{background:var(--ink,#222); color:#fff}
   .done{text-align:center; padding:34px 20px}
   .done .no{display:inline-block; background:var(--yellow); color:var(--ink); font-weight:700; padding:6px 12px; border-radius:8px; margin:10px 0}
   .done h3{font-size:22px; margin:6px 0}
@@ -796,7 +798,7 @@ function showDone(r){
     <span class="no">${esc(r.접수번호)}</span>
     <h3>입금하실 금액 ${won(r.입금액 != null ? r.입금액 : r.합계)}</h3>
     <p>세금계산서 ${esc(r.계산서 || '')}${r.계산서 === '미발행' ? ` · 판매가 ${won(r.합계)}에서 부가세 뺀 금액` : ''}</p>
-    ${r.입금계좌 ? `<div class="acct" style="text-align:left">입금하실 곳<b>${esc(r.입금계좌)}</b></div>` : ''}
+    ${r.입금계좌 ? `<div class="acct" style="text-align:left">입금하실 곳<b>${esc(r.입금계좌)}</b>${복사버튼(r.입금계좌)}</div>` : ''}
     <p>입금이 확인되면 제작에 들어갑니다. 접수번호를 문자로 알려 주시면 빨리 찾을 수 있어요.</p>
     <button type="button" class="btn wide" onclick="location.reload()">새 주문 하기</button>`;
   d.hidden = false; d.classList.add('reveal');
@@ -880,8 +882,23 @@ function renderTax(){
   a.hidden = false;
   a.innerHTML = `입금하실 금액<b>${won(입금액(tot))}</b>` +
     (st.tax === '미발행' ? `<span class="hint">판매가 ${won(tot)}에서 부가세를 뺀 금액</span>` : '') +
-    (계좌 ? `<span style="display:block;margin-top:10px">입금하실 곳</span><b>${esc(계좌)}</b>` : '');
+    (계좌 ? `<span style="display:block;margin-top:10px">입금하실 곳</span><b>${esc(계좌)}</b>${복사버튼(계좌)}` : '');
 }
+// 계좌번호 복사: 은행 앱에 붙여 넣기 좋게 숫자·하이픈만 복사
+function 복사버튼(계좌){
+  const m = String(계좌).match(/[0-9][0-9-]{6,}[0-9]/);
+  return `<button type="button" class="copy-btn" data-copy="${esc(m ? m[0] : 계좌)}">계좌번호 복사</button>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.copy-btn'); if(!b) return;
+  const t = b.dataset.copy; let ok = false;
+  try{ await navigator.clipboard.writeText(t); ok = true; }catch(ex){
+    try{ const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly',''); x.style.position='fixed'; x.style.opacity='0';
+      document.body.appendChild(x); x.select(); ok = document.execCommand('copy'); x.remove(); }catch(ex2){}
+  }
+  b.textContent = ok ? '복사됐어요 ✓' : '길게 눌러 복사해 주세요'; b.classList.toggle('ok', ok);
+  clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '계좌번호 복사'; b.classList.remove('ok'); }, 2000);
+});
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 startGate();
