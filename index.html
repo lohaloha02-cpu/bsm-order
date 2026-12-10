@@ -113,6 +113,8 @@
   .meta{font-size:12px; color:#999; margin:12px 0 0}
   .note{font-size:12px; color:#999; margin:16px 0 0; padding-top:12px; border-top:1px solid #3a3a3a}
   .loading{opacity:.5; transition:opacity .15s}
+  .ds-link{display:block; margin:0 0 16px; padding:14px 12px; border-radius:14px; background:#ff6b1a; color:#fff; text-align:center; font-weight:700; font-size:16px; text-decoration:none}
+  .ds-link:active{opacity:.85}
   /* 모바일 아래 고정 막대 */
   .bar{display:none}
   @media (max-width:899px){
@@ -240,6 +242,7 @@
 
       <section class="card" id="sec-ship" hidden>
         <p class="step"><b>5</b>받는 곳 · 입금</p>
+        <a class="ds-link" href="https://www.ds3211.co.kr/freight/agencySearch.ht" target="_blank" rel="noopener">대신화물 영업점 조회하기</a>
         <form id="ship-form" autocomplete="on">
           <div class="dims">
             <label class="field"><p class="label">받는 분 <span class="need">*</span></p><input id="s-name" class="text" maxlength="40" autocomplete="name"></label>
