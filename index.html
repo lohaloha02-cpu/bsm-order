@@ -247,6 +247,8 @@
   .install ol{margin:6px 0 0; padding-left:20px; font-size:14px; color:#eee; line-height:1.7}
   .install .qgo{margin-top:8px}
   .onboard{background:var(--yellow); color:var(--ink); border-radius:14px; padding:12px 14px; font-size:14px; font-weight:500}
+  .order-open{display:block; width:100%; margin-top:10px; font:inherit; font-size:15px; font-weight:600; min-height:46px; border:0; border-radius:12px; background:transparent; color:var(--muted, #666); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+  .order-open small{font-size:13px; font-weight:400; margin-left:4px}
   .qopen-btn{width:100%; margin-top:14px; font:inherit; font-size:16px; font-weight:700; min-height:52px; border-radius:12px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer}
   .qwrap{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center}
   .qsheet{background:var(--card); color:var(--text); width:100%; max-width:560px; max-height:94vh; overflow:auto; border-radius:22px 22px 0 0; padding:18px 18px calc(20px + env(safe-area-inset-bottom)); box-shadow:0 -10px 40px rgba(0,0,0,.3)}
@@ -371,6 +373,7 @@
         <div class="cart-total"><span>합계</span><strong id="cart-total">0원</strong></div>
         <p class="hint">다른 제품도 더 담을 수 있어요. 위에서 다시 고르면 됩니다.</p>
         <button type="button" class="qopen-btn" id="qOpenBtn">내 고객에게 보낼 견적서 만들기</button>
+        <button type="button" class="order-open" id="orderOpen" hidden>방사몰에 바로 주문하기 <small>받는 곳·입금 입력</small></button>
       </section>
 
       <section class="card" id="sec-ship" hidden>
@@ -498,6 +501,8 @@ const 창구 = 'https://script.google.com/macros/s/AKfycbxJ0NyX2wd7kC0I2TS2Cqc5t
 // ── 주문 접수 창구 (약속 2). 열쇠·뒷자리를 확인하고 금액을 다시 계산해 접수함. ──
 const 접수창구 = 'https://script.google.com/macros/s/AKfycby-wSC-Wl536qe6o_vrZ0zgxTK3FWGjKO34Sxm8R_C0e9JvypIbQ7DTqjGUWBiFEidbVw/exec';
 const 열쇠 = new URLSearchParams(location.search).get('k') || '';
+// 방사몰계산기(회원 확인으로 연 링크)인지: 회원 확인 때 이 휴대폰에 표시해 둠
+const 회원화면 = (() => { try{ return !!열쇠 && localStorage.getItem('bsm_mem_' + 열쇠.slice(0, 12)) === '1'; }catch(e){ return false; } })();
 
 const $ = id => document.getElementById(id);
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
@@ -724,7 +729,9 @@ function steps(){
   showStep("sec-size", !!st.key);
   showStep("sec-opt", !!(st.key && st.w && st.h));
   $("sec-cart").hidden = !st.cart.length;
-  $("sec-ship").hidden = !st.cart.length;
+  // 방사몰계산기(회원)는 견적이 주 목적이라 받는 곳·입금을 접어 두고, '바로 주문하기'를 누르면 펼침. OFF발주 링크는 그대로
+  $("sec-ship").hidden = !st.cart.length || (회원화면 && !st.shipOpen);
+  $("orderOpen").hidden = !(회원화면 && st.cart.length && !st.shipOpen);
 }
 function schedule(){
   clearTimeout(timer);
@@ -812,7 +819,7 @@ function render(){
   if(st.cart.length && st.phase !== 'done' && st.phase !== 'loading'){
     const tot = st.cart.reduce((s, it) => s + it.금액, 0);
     bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개</span><span class="amt">${won(tot)}</span></div>
-      <button type="button" class="btn add" data-act="goship">배송지 입력</button>`;
+      ${회원화면 && !st.shipOpen ? '<button type="button" class="btn add" data-act="goquote">견적서 만들기</button>' : '<button type="button" class="btn add" data-act="goship">배송지 입력</button>'}`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
   renderSame();
@@ -830,6 +837,7 @@ document.addEventListener('click', e => {
   const act = b.dataset.act;
   if(act === 'add') addToCart();
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
+  else if(act === 'goquote') $('qOpenBtn').click();
   else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); renderCart(); steps(); render(); }
   else if(act === 'cq'){
     // 담은 품목 수량 고치기: 금액 = 1개 판매가 × 수량 (주문 접수 때 창구가 다시 계산해 확정)
@@ -870,6 +878,10 @@ $('same-btn').addEventListener('click', () => {
   st.same = true; renderSame();
   $('w').focus({preventScroll:true});
   setTimeout(sizeTop, 280);
+});
+$('orderOpen').addEventListener('click', () => {
+  st.shipOpen = true; steps(); render();
+  setTimeout(() => $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'}), 60);
 });
 $('opt-open').addEventListener('click', () => { st.same = false; renderSame(); $('sec-opt').scrollIntoView({behavior:'smooth', block:'start'}); });
 
@@ -1084,6 +1096,7 @@ $('mem-form').addEventListener('submit', async e => {
     if(r.상태 === 'ok' && /^[A-Za-z0-9]{20,64}$/.test(r.열쇠 || '')){
       보관.set('me_' + r.열쇠.slice(0, 12), {pin: tel.slice(-4), 상호: r.상호});   // 다음 화면에서 뒷자리 없이 바로 열림
       보관.set('member_k', r.열쇠);
+      try{ localStorage.setItem('bsm_mem_' + r.열쇠.slice(0, 12), '1'); }catch(e){}
       location.replace('?k=' + r.열쇠);
       return;
     }
@@ -1450,6 +1463,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       if(!res || res.상태 !== 'ok'){ 알림('지금 주문할 수 없는 품목이 있어요. 계산·주문 탭에서 다시 담아 주세요'); return; }
       st.cart = r.품목.map((x, i) => ({ 제품키:x.제품키, 이름:x.이름, 가로:x.가로, 세로:x.세로, 옵션:x.옵션, 메모:x.메모, 수량:x.수량, 판매가:res.품목[i].판매가, 금액:res.품목[i].금액 }));
       if(!$('s-name').value) $('s-name').value = r.고객;
+      st.shipOpen = true;   // 주문하려고 누른 것이니 받는 곳·입금을 펼침
       화면('calc'); renderCart(); steps(); render();
       setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
       알림('주문 목록에 담았어요. 받는 곳을 넣고 주문 보내기를 눌러 주세요');
