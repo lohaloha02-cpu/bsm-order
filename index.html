@@ -1101,6 +1101,7 @@ $('mem-form').addEventListener('submit', async e => {
       보관.set('me_' + r.열쇠.slice(0, 12), {pin: tel.slice(-4), 상호: r.상호});   // 다음 화면에서 뒷자리 없이 바로 열림
       보관.set('member_k', r.열쇠);
       try{ localStorage.setItem('bsm_mem_' + r.열쇠.slice(0, 12), '1'); }catch(e){}
+      보관.set('mem_tel', tel.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'));   // 내 사업자 정보 연락처에 자동으로 넣음 (이 휴대폰에만 보관)
       location.replace('?k=' + r.열쇠);
       return;
     }
@@ -1204,6 +1205,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     원래openApp(r, 미리);
     $('tabs').hidden = false;
     보관.set('member_k', 열쇠);   // 홈 화면 앱(주소에 열쇠 없음)도 이 링크로 열리게
+    { const s = 판매자(), t = 보관.get('mem_tel'); if(t && !s.연락처){ s.연락처 = t; 보관.set('seller', s); } }
     if(!정보다참(판매자()) && !보관.get('onboarded')){ $('onboard').hidden = false; 화면('settings'); }
   };
   확인반영 = function(r){
@@ -1211,6 +1213,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const s = 판매자();
     if(!s.상호 && r.상호){ s.상호 = r.상호; }
     if(!s.번호 && r.사업자번호){ s.번호 = r.사업자번호; }
+    // 연락처가 비어 있으면 로그인한 휴대폰 번호로 채움
+    if(!s.연락처){ const t = 보관.get('mem_tel') || (회원화면 && r.기본 && r.기본.연락처) || ''; if(t) s.연락처 = t; }
     보관.set('seller', s);
     if(지금화면 === 'settings') 설정채우기();
   };
