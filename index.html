@@ -466,10 +466,15 @@ function showStep(id, on){
   const el = $(id);
   if(on && el.hidden){
     el.hidden = false; el.classList.remove("reveal"); void el.offsetWidth; el.classList.add("reveal");
-    setTimeout(() => {
+    // 치수를 치는 중이면 화면을 움직이지 않고, 입력 칸을 모두 벗어난 뒤에 내려 줌
+    const go = () => setTimeout(() => {
+      if(el.hidden) return;
+      const a = document.activeElement;
+      if(a && a.tagName === 'INPUT'){ a.addEventListener('blur', go, {once:true}); return; }
       const r = el.getBoundingClientRect();
       if(r.top > innerHeight * 0.55) el.scrollIntoView({behavior:"smooth", block:"start"});
     }, 60);
+    go();
   }else if(!on){ el.hidden = true; }
 }
 function steps(){
