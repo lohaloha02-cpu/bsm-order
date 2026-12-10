@@ -232,6 +232,18 @@
   .badge.wait{background:#FFF8D6; color:#7a5c00}
   .empty-box{background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:28px 16px; text-align:center; color:var(--muted); font-size:14px}
   .set-grid{display:grid; gap:0}
+  .my-addr{display:block; width:100%; margin:0 0 16px; padding:13px 12px; font:inherit; font-size:15px; font-weight:700; border:1.5px solid var(--ink, #2A2A2A); border-radius:14px; background:#fff; color:var(--ink, #2A2A2A); cursor:pointer}
+  .my-addr small{font-size:12.5px; font-weight:400; color:var(--muted); margin-left:4px}
+  .addr-row{display:flex; gap:8px; align-items:stretch}
+  .addr-row input{flex:1; min-width:0}
+  .addr-btn{flex:none; font:inherit; font-size:14px; font-weight:600; padding:0 14px; border:0; border-radius:12px; background:var(--ink, #2A2A2A); color:#FFD21F; cursor:pointer; white-space:nowrap}
+  .addr-layer{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center}
+  .addr-layer[hidden]{display:none}
+  .addr-box{width:100%; max-width:520px; height:min(560px, 86vh); background:#fff; border-radius:18px 18px 0 0; display:flex; flex-direction:column; overflow:hidden}
+  .addr-head{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; font-weight:700; border-bottom:1px solid var(--line)}
+  .addr-head button{font:inherit; font-size:14px; border:0; background:var(--soft); border-radius:10px; padding:8px 12px; cursor:pointer}
+  #addrWrap{flex:1; min-height:0}
+  @media (min-width:600px){ .addr-layer{align-items:center} .addr-box{border-radius:18px} }
   .qin{width:100%; font:inherit; font-size:16px; padding:12px; border:1.5px solid transparent; border-radius:12px; background:var(--soft); color:var(--text)}
   .qin:focus{background:#fff; border-color:var(--ink); outline:none}
   .qlab{display:block; font-size:14px; font-weight:500; color:var(--muted); margin:14px 0 6px}
@@ -380,12 +392,13 @@
         <p class="step"><b>5</b>받는 곳 · 입금</p>
         <button type="button" class="ds-link" id="ds-open">대신화물 영업점 조회하기</button>
         <p class="ds-note" id="ds-note" hidden></p>
+        <button type="button" class="my-addr" id="myAddr">내 주소로 받기 <small>설정의 상호·연락처·주소로 채움</small></button>
         <form id="ship-form" autocomplete="on">
           <div class="dims">
             <label class="field"><p class="label">받는 분 <span class="need">*</span></p><input id="s-name" class="text" maxlength="40" autocomplete="name"></label>
             <label class="field"><p class="label">받는 분 연락처 <span class="need">*</span></p><input id="s-tel" class="text" inputmode="tel" maxlength="15" placeholder="010-0000-0000" autocomplete="tel"></label>
           </div>
-          <label class="field sub0"><p class="label">배송지 <span class="need">*</span></p><input id="s-addr" class="text" maxlength="200" placeholder="도로명 주소 + 상세 주소" autocomplete="street-address"></label>
+          <label class="field sub0"><p class="label">배송지 <span class="need">*</span></p><span class="addr-row"><input id="s-addr" class="text" maxlength="200" placeholder="도로명 주소 + 상세 주소" autocomplete="street-address"><button type="button" class="addr-btn" data-addr="s-addr">주소 검색</button></span></label>
           <div class="dims sub0">
             <label class="field"><p class="label">입금자명 <span class="need">*</span></p><input id="s-payer" class="text" maxlength="40"></label>
             <label class="field"><p class="label">현장명 (선택)</p><input id="s-site" class="text" maxlength="60"></label>
@@ -432,7 +445,7 @@
         <label class="qlab" for="qS번호">사업자등록번호 *</label><input class="qin" id="qS번호" inputmode="numeric" maxlength="12" placeholder="000-00-00000">
         <label class="qlab" for="qS대표">대표자 *</label><input class="qin" id="qS대표" maxlength="20" autocomplete="name">
         <label class="qlab" for="qS연락처">연락처</label><input class="qin" id="qS연락처" inputmode="tel" maxlength="15" placeholder="010-0000-0000">
-        <label class="qlab" for="qS주소">주소</label><input class="qin" id="qS주소" maxlength="80">
+        <label class="qlab" for="qS주소">주소</label><span class="addr-row"><input class="qin" id="qS주소" maxlength="120"><button type="button" class="addr-btn" data-addr="qS주소">주소 검색</button></span>
         <label class="qlab" for="qS업태">업태</label><input class="qin" id="qS업태" maxlength="40" placeholder="예: 건설업">
         <label class="qlab" for="qS종목">종목</label><input class="qin" id="qS종목" maxlength="60" placeholder="예: 방충망 시공">
         <label class="qlab" for="qS계좌">입금 계좌 (부가세 포함 견적)</label><input class="qin" id="qS계좌" maxlength="60" placeholder="예: 신한 110-000-000000 (예금주 홍길동)">
@@ -1506,6 +1519,54 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
 startGate();
 if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
+</script>
+<div class="addr-layer" id="addrLayer" hidden><div class="addr-box" role="dialog" aria-label="주소 검색">
+  <div class="addr-head"><span>주소 검색</span><button type="button" id="addrClose">닫기</button></div>
+  <div id="addrWrap"></div>
+</div></div>
+<script>
+// 주소 검색 (카카오 우편번호 서비스, 열쇠 필요 없음). 고르면 도로명 주소를 넣고 상세 주소를 이어 쓰게 함
+(function(){
+  const 판 = document.getElementById('addrLayer'), 칸 = document.getElementById('addrWrap');
+  let 받는중 = null;
+  function 불러오기(){
+    if(window.daum && window.daum.Postcode) return Promise.resolve();
+    if(받는중) return 받는중;
+    받는중 = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = () => { 받는중 = null; no(); }; document.head.appendChild(sc); });
+    return 받는중;
+  }
+  function 닫기(){ 판.hidden = true; 칸.innerHTML = ''; }
+  document.getElementById('addrClose').addEventListener('click', 닫기);
+  판.addEventListener('click', e => { if(e.target === 판) 닫기(); });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.addr-btn'); if(!b) return;
+    e.preventDefault();
+    const 입력 = document.getElementById(b.dataset.addr); if(!입력) return;
+    try{ await 불러오기(); }catch(err){ alertBox('주소 검색을 불러오지 못했어요. 직접 적어 주세요'); 입력.focus(); return; }
+    판.hidden = false; 칸.innerHTML = '';
+    new daum.Postcode({
+      width: '100%', height: '100%',
+      oncomplete(d){
+        let 주소 = d.roadAddress || d.address;
+        const 덧 = [d.bname && /[동로가]$/.test(d.bname) ? d.bname : '', d.buildingName && d.apartment === 'Y' ? d.buildingName : ''].filter(Boolean).join(', ');
+        if(d.roadAddress && 덧) 주소 += ' (' + 덧 + ')';
+        입력.value = 주소 + ' ';
+        입력.dispatchEvent(new Event('input', {bubbles:true}));
+        닫기();
+        setTimeout(() => { 입력.focus(); const n = 입력.value.length; try{ 입력.setSelectionRange(n, n); }catch(x){} }, 50);
+      }
+    }).embed(칸);
+  });
+  // 내 주소로 받기: 설정(이 휴대폰에만 저장된 내 사업자 정보)의 상호·연락처·주소를 받는 곳에 채움
+  document.getElementById('myAddr').addEventListener('click', () => {
+    let s = {}; try{ s = JSON.parse(localStorage.getItem('bsm_seller')) || {}; }catch(e){}
+    if(!s.주소){ alertBox('설정 탭에서 내 주소를 먼저 넣어 주세요'); return; }
+    const 넣기 = (id, v) => { const el = document.getElementById(id); if(el && v){ el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); } };
+    넣기('s-name', s.상호); 넣기('s-tel', s.연락처); 넣기('s-addr', s.주소);
+    alertBox(s.연락처 ? '내 주소를 넣었어요' : '내 주소를 넣었어요. 연락처는 직접 적어 주세요');
+  });
+  function alertBox(t){ const el = document.getElementById('qToast'); if(el){ el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); } }
+})();
 </script>
 </body>
 </html>
