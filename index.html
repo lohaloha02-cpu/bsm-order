@@ -122,6 +122,7 @@
       background:var(--ink); color:#fff; padding:14px 18px; border-radius:18px;
       box-shadow:0 10px 30px rgba(0,0,0,.28); border-top:4px solid var(--yellow);
     }
+    .bar.away{display:none}
     .bar .top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
     .bar .lbl{font-size:13px; color:#c2c2c2}
     .bar .amt{font-size:25px; font-weight:700; color:var(--yellow); letter-spacing:-.4px}
@@ -553,9 +554,15 @@ function render(){
   if(st.cart.length && st.phase !== 'done' && st.phase !== 'loading'){
     const tot = st.cart.reduce((s, it) => s + it.금액, 0);
     bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개</span><span class="amt">${won(tot)}</span></div>
-      <button type="button" class="btn add" data-act="goship">주문서 작성</button>`;
+      <button type="button" class="btn add" data-act="goship">배송지 입력</button>`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
+}
+
+// 배송지 칸이 화면에 올라오면 아래 막대를 숨김 (누를 버튼은 '주문 보내기' 하나만)
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es => es.forEach(e => $('bar').classList.toggle('away', e.isIntersecting)),
+    {rootMargin:'0px 0px -35% 0px'}).observe($('sec-ship'));
 }
 
 // ── 4. 주문 목록 ──
