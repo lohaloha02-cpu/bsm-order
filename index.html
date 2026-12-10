@@ -43,13 +43,15 @@
     background:#fff; border-bottom:1px solid var(--line);
     padding:10px 18px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:5;
   }
-  .brand{display:block; line-height:0}
+  .brand{display:flex; align-items:center; gap:5px; line-height:0; text-decoration:none; color:var(--black)}
   .brand img{height:30px; width:auto; display:block}
-  @media (min-width:900px){ .brand img{height:34px} }
+  .brand span{font-size:21px; line-height:1; font-weight:500; letter-spacing:-.8px; transform:translateY(1px)}
+  @media (min-width:900px){ .brand img{height:34px} .brand span{font-size:24px} }
   section.card{scroll-margin-top:64px}
   section.card.reveal{animation:rise .38s cubic-bezier(.2,.8,.2,1)}
   @keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
   @media (prefers-reduced-motion:reduce){ section.card.reveal{animation:none} }
+  header h1:empty{display:none}
   header h1{margin:0 0 0 auto; font-size:13px; font-weight:500; color:var(--muted); background:var(--soft); padding:7px 11px; border-radius:999px}
   main{max-width:1080px; margin:0 auto; padding:0 14px 150px}
   .hero{padding:26px 4px 20px}
@@ -266,8 +268,8 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="https://www.bangsamall.com/" target="_blank" rel="noopener"><img src="logo.png" alt="방사몰" width="117" height="30"></a>
-  <h1 id="who">방사몰계산기</h1>
+  <a class="brand" href="https://www.bangsamall.com/" target="_blank" rel="noopener"><img src="logo.png" alt="방사몰" width="117" height="30"><span>계산기</span></a>
+  <h1 id="who"></h1>
 </header>
 <nav class="tabs" id="tabs" hidden role="tablist" aria-label="방사몰계산기 메뉴">
   <button type="button" role="tab" data-v="calc" aria-selected="true">계산·주문</button>
