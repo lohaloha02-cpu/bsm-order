@@ -113,7 +113,31 @@
   .meta{font-size:12px; color:#999; margin:12px 0 0}
   .note{font-size:12px; color:#999; margin:16px 0 0; padding-top:12px; border-top:1px solid #3a3a3a}
   .loading{opacity:.5; transition:opacity .15s}
-  .ds-link{display:block; margin:0 0 16px; padding:14px 12px; border-radius:14px; background:#ff6b1a; color:#fff; text-align:center; font-weight:700; font-size:16px; text-decoration:none}
+  .ds-link{display:block; width:100%; border:0; font:inherit; cursor:pointer; margin:0 0 16px; padding:14px 12px; border-radius:14px; background:#ff6b1a; color:#fff; text-align:center; font-weight:700; font-size:16px; text-decoration:none}
+  .ds-note{margin:-8px 0 14px; font-size:13px; color:#c2410c}
+  .ds-pop{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px}
+  .ds-pop[hidden]{display:none}
+  .ds-box{background:#fff; color:#222; border-radius:16px; width:100%; max-width:420px; max-height:80vh; display:flex; flex-direction:column; padding:18px}
+  .ds-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px}
+  .ds-head p{margin:0; font-weight:700; font-size:17px}
+  .ds-sel{display:flex; gap:8px}
+  .ds-sel select{flex:1; min-height:44px; border:1px solid #d6d6d6; border-radius:10px; padding:0 10px; font:inherit; font-size:15px; background:#fff; color:#222}
+  .ds-list{list-style:none; margin:12px 0 0; padding:0; overflow:auto}
+  .ds-list button{display:block; width:100%; text-align:left; border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:10px; padding:10px 12px; margin-bottom:8px; font:inherit; cursor:pointer}
+  .ds-list b{display:block; font-size:15px}
+  .ds-list span{font-size:13px; color:#777}
+  .ds-msg{margin:10px 0 0; font-size:14px; color:#555}
+  .mini{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; flex-shrink:0}
+  .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px}
+  .step-row .step{margin:0}
+  .same-btn{border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; padding:7px 11px; border-radius:10px; white-space:nowrap; cursor:pointer}
+  .same-btn[hidden]{display:none}
+  #sec-opt.folded #opts{display:none}
+  #sec-opt.folded .step{margin-bottom:10px}
+  .opt-fold{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#f6f6f6; color:#222; padding:10px 12px; border-radius:12px; font-size:14px}
+  .opt-fold[hidden]{display:none}
+  .opt-fold p{margin:0}
+  @media (max-width:899px){ body.typing main{padding-bottom:70vh} }
   .ds-link:active{opacity:.85}
   /* 모바일 아래 고정 막대 */
   .bar{display:none}
@@ -171,7 +195,7 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="./"><img src="logo.png" alt="방사몰" width="117" height="30"></a>
+  <a class="brand" href="https://www.bangsamall.com/" target="_blank" rel="noopener"><img src="logo.png" alt="방사몰" width="117" height="30"></a>
   <h1 id="who">주문제작 주문</h1>
 </header>
 
@@ -211,7 +235,7 @@
       </section>
 
       <section class="card" id="sec-size" hidden>
-        <p class="step"><b>2</b>치수·수량</p>
+        <div class="step-row"><p class="step"><b>2</b>치수·수량</p><button type="button" id="same-btn" class="same-btn" hidden>동일옵션 사이즈추가</button></div>
         <div class="dims">
           <label class="field"><p class="label">가로</p>
             <input id="w" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="가로 (mm)"><span class="unit">mm</span></label>
@@ -230,6 +254,7 @@
 
       <section class="card" id="sec-opt" hidden>
         <p class="step"><b>3</b>옵션</p>
+        <div class="opt-fold" id="opt-fold" hidden><p id="opt-fold-t"></p><button type="button" class="mini" id="opt-open">바꾸기</button></div>
         <div id="opts"><p class="empty">제품을 먼저 골라 주세요.</p></div>
       </section>
 
@@ -242,7 +267,8 @@
 
       <section class="card" id="sec-ship" hidden>
         <p class="step"><b>5</b>받는 곳 · 입금</p>
-        <a class="ds-link" href="https://www.ds3211.co.kr/freight/agencySearch.ht" target="_blank" rel="noopener">대신화물 영업점 조회하기</a>
+        <button type="button" class="ds-link" id="ds-open">대신화물 영업점 조회하기</button>
+        <p class="ds-note" id="ds-note" hidden></p>
         <form id="ship-form" autocomplete="on">
           <div class="dims">
             <label class="field"><p class="label">받는 분 <span class="need">*</span></p><input id="s-name" class="text" maxlength="40" autocomplete="name"></label>
@@ -272,6 +298,14 @@
 </main>
 
 <div class="bar" id="bar" aria-live="polite" hidden></div>
+<div class="ds-pop" id="ds-pop" hidden role="dialog" aria-modal="true" aria-labelledby="ds-title">
+  <div class="ds-box">
+    <div class="ds-head"><p id="ds-title">대신화물 영업점 조회</p><button type="button" class="mini" id="ds-close">닫기</button></div>
+    <div class="ds-sel"><select id="ds-sido" aria-label="시/도"><option value="">시/도</option></select><select id="ds-gu" aria-label="구/군" disabled><option value="">구/군</option></select></div>
+    <ul class="ds-list" id="ds-list"></ul>
+    <p class="ds-msg" id="ds-msg" hidden></p>
+  </div>
+</div>
 
 <script>
 // ── 판매가 창구 주소 (BSM_약속문서 약속 1). 판매가만 돌려줌. ──
@@ -300,6 +334,7 @@ const st = {
   sending: false,
   tax: '',           // 세금계산서 발행 / 미발행
   accts: {},         // 계산서별 입금계좌
+  same: false,       // 동일옵션 사이즈추가 중 (옵션 칸 접힘)
 };
 let seq = 0, timer = null;
 
@@ -370,7 +405,7 @@ function 고를모델(){
 }
 function pickCat(c){
   st.cat = c; st.mk = null; renderCats();
-  st.key = null; st.optDefs = []; st.opt = {};
+  st.key = null; st.optDefs = []; st.opt = {}; st.same = false;
   if(제조사묶음[c]){ renderMakers(); renderOpts(); renderModels(); schedule(); return; }
   renderMakers();
   const list = 고를모델();
@@ -386,7 +421,7 @@ function renderMakers(){
 }
 function pickMaker(k){
   st.mk = k; renderMakers();
-  st.key = null; st.optDefs = []; st.opt = {};
+  st.key = null; st.optDefs = []; st.opt = {}; st.same = false;
   const list = 고를모델();
   if(list.length === 1){ renderModels(); pickModel(list[0].제품키); } else { renderOpts(); renderModels(); schedule(); }
 }
@@ -398,7 +433,7 @@ function renderModels(){
 }
 async function pickModel(key){
   st.key = key; renderModels();
-  st.opt = {}; st.optDefs = [];
+  st.opt = {}; st.optDefs = []; st.same = false;
   $('opts').innerHTML = '<p class="empty">옵션을 불러오는 중…</p>';
   schedule();
   try{
@@ -471,7 +506,7 @@ function showStep(id, on){
     el.hidden = false; el.classList.remove("reveal"); void el.offsetWidth; el.classList.add("reveal");
     // 치수를 치는 중이면 화면을 움직이지 않고, 입력 칸을 모두 벗어난 뒤에 내려 줌
     const go = () => setTimeout(() => {
-      if(el.hidden) return;
+      if(el.hidden || (el.id === 'sec-opt' && st.same)) return;
       const a = document.activeElement;
       if(a && a.tagName === 'INPUT'){ a.addEventListener('blur', go, {once:true}); return; }
       const r = el.getBoundingClientRect();
@@ -565,6 +600,7 @@ function render(){
       <button type="button" class="btn add" data-act="goship">배송지 입력</button>`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
+  renderSame();
 }
 
 // 배송지 칸이 화면에 올라오면 아래 막대를 숨김 (누를 버튼은 '주문 보내기' 하나만)
@@ -581,7 +617,7 @@ document.addEventListener('click', e => {
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); renderCart(); steps(); render(); }
 });
-function addToCart(){
+function addToCart(stay){
   const r = st.result; if(!r || r.상태 !== 'ok') return;
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
@@ -590,8 +626,102 @@ function addToCart(){
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
   renderCart(); steps(); schedule();
-  setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+  if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
 }
+
+// ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
+function 옵션다고름(){ return st.optDefs.every(o => o.입력 || st.opt[o.이름]); }
+function renderSame(){
+  const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
+  $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
+  const f = !!(st.same && st.key && 옵션다고름());
+  $('sec-opt').classList.toggle('folded', f);
+  $('opt-fold').hidden = !f;
+  if(f){
+    const t = st.optDefs.map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
+    $('opt-fold-t').textContent = '같은 옵션' + (t ? ': ' + t : '');
+  }
+}
+$('same-btn').addEventListener('click', () => {
+  // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
+  if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
+  st.same = true; renderSame();
+  $('w').focus({preventScroll:true});
+  setTimeout(sizeTop, 280);
+});
+$('opt-open').addEventListener('click', () => { st.same = false; renderSame(); $('sec-opt').scrollIntoView({behavior:'smooth', block:'start'}); });
+
+// ── 치수 칸에 들어가면 치수 카드를 화면 맨 위로 (가격 막대·키보드에 가리지 않게) ──
+const 좁은화면 = matchMedia('(max-width:899px)');
+function sizeTop(){
+  if(!좁은화면.matches) return;
+  const head = document.querySelector('header').offsetHeight;
+  const d = $('sec-size').getBoundingClientRect().top - head - 8;
+  if(Math.abs(d) > 6) window.scrollTo({top: scrollY + d, behavior:'smooth'});
+}
+['w','h','q'].forEach(id => {
+  $(id).addEventListener('focus', () => {
+    if(!좁은화면.matches) return;
+    document.body.classList.add('typing');
+    setTimeout(sizeTop, 280);
+  });
+  $(id).addEventListener('blur', () => setTimeout(() => {
+    const a = document.activeElement;
+    if(!a || !['w','h','q'].includes(a.id)) document.body.classList.remove('typing');
+  }, 50));
+});
+
+// ── 대신화물 영업점 조회 (방사몰 주문서와 같은 영업점 자료) ──
+const DS_자료 = 'https://www.bangsamall.com/omnius/js/daesin_data.js';
+let ds표 = null, ds요청 = null;
+function ds받기(){
+  if(ds표) return Promise.resolve(ds표);
+  if(!ds요청) ds요청 = new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = DS_자료;
+    sc.onload = () => { try{ ds표 = DAESIN_BRANCHES; ok(ds표); }catch(e){ ds요청 = null; no(e); } };
+    sc.onerror = () => { ds요청 = null; sc.remove(); no(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+  return ds요청;
+}
+function ds메시지(html){ const m = $('ds-msg'); m.hidden = !html; m.innerHTML = html || ''; }
+function ds열기(){
+  $('ds-pop').hidden = false;
+  if(ds표) return;
+  ds메시지('영업점 목록을 불러오는 중…');
+  ds받기().then(t => {
+    const sel = $('ds-sido');
+    Object.keys(t).forEach(k => sel.add(new Option(k, k)));
+    ds메시지('');
+  }).catch(() => ds메시지('영업점 목록을 불러오지 못했습니다. <a href="https://www.ds3211.co.kr/freight/agencySearch.ht" target="_blank" rel="noopener">대신택배 홈페이지에서 찾기</a>'));
+}
+function ds닫기(){ $('ds-pop').hidden = true; }
+$('ds-open').addEventListener('click', ds열기);
+$('ds-close').addEventListener('click', ds닫기);
+$('ds-pop').addEventListener('click', e => { if(e.target === $('ds-pop')) ds닫기(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('ds-pop').hidden) ds닫기(); });
+$('ds-sido').addEventListener('change', () => {
+  const gu = $('ds-gu'); gu.length = 1; $('ds-list').innerHTML = '';
+  const 시 = ds표 && ds표[$('ds-sido').value];
+  gu.disabled = !시;
+  if(시) Object.keys(시).forEach(k => gu.add(new Option(k, k)));
+});
+$('ds-gu').addEventListener('change', () => {
+  const ul = $('ds-list'); ul.innerHTML = '';
+  const 목록 = (ds표 && (ds표[$('ds-sido').value] || {})[$('ds-gu').value]) || [];
+  목록.forEach(b => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button'); btn.type = 'button';
+    const 이름 = /점$/.test(b.name) ? b.name : b.name + '점';
+    btn.innerHTML = '<b>대신화물 ' + esc(이름) + '</b><span>' + esc(b.address) + '</span>';
+    btn.addEventListener('click', () => {
+      $('s-addr').value = b.address + ' 대신화물 ' + 이름;
+      const n = $('ds-note'); n.hidden = false; n.textContent = '대신화물 ' + 이름 + ' 주소를 배송지에 넣었습니다.';
+      ds닫기();
+    });
+    li.appendChild(btn); ul.appendChild(li);
+  });
+});
 function renderCart(){
   const ul = $('cart'); ul.innerHTML = '';
   st.cart.forEach((it, i) => {
