@@ -232,6 +232,8 @@
   .badge.wait{background:#FFF8D6; color:#7a5c00}
   .empty-box{background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:28px 16px; text-align:center; color:var(--muted); font-size:14px}
   .set-grid{display:grid; gap:0}
+  .my-addr{display:block; width:100%; margin:0 0 16px; padding:13px 12px; font:inherit; font-size:15px; font-weight:700; border:1.5px solid var(--ink, #2A2A2A); border-radius:14px; background:#fff; color:var(--ink, #2A2A2A); cursor:pointer}
+  .my-addr small{font-size:12.5px; font-weight:400; color:var(--muted); margin-left:4px}
   .addr-row{display:flex; gap:8px; align-items:stretch}
   .addr-row input{flex:1; min-width:0}
   .addr-btn{flex:none; font:inherit; font-size:14px; font-weight:600; padding:0 14px; border:0; border-radius:12px; background:var(--ink, #2A2A2A); color:#FFD21F; cursor:pointer; white-space:nowrap}
@@ -390,6 +392,7 @@
         <p class="step"><b>5</b>받는 곳 · 입금</p>
         <button type="button" class="ds-link" id="ds-open">대신화물 영업점 조회하기</button>
         <p class="ds-note" id="ds-note" hidden></p>
+        <button type="button" class="my-addr" id="myAddr">내 주소로 받기 <small>설정의 상호·연락처·주소로 채움</small></button>
         <form id="ship-form" autocomplete="on">
           <div class="dims">
             <label class="field"><p class="label">받는 분 <span class="need">*</span></p><input id="s-name" class="text" maxlength="40" autocomplete="name"></label>
@@ -1553,6 +1556,14 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
         setTimeout(() => { 입력.focus(); const n = 입력.value.length; try{ 입력.setSelectionRange(n, n); }catch(x){} }, 50);
       }
     }).embed(칸);
+  });
+  // 내 주소로 받기: 설정(이 휴대폰에만 저장된 내 사업자 정보)의 상호·연락처·주소를 받는 곳에 채움
+  document.getElementById('myAddr').addEventListener('click', () => {
+    let s = {}; try{ s = JSON.parse(localStorage.getItem('bsm_seller')) || {}; }catch(e){}
+    if(!s.주소){ alertBox('설정 탭에서 내 주소를 먼저 넣어 주세요'); return; }
+    const 넣기 = (id, v) => { const el = document.getElementById(id); if(el && v){ el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); } };
+    넣기('s-name', s.상호); 넣기('s-tel', s.연락처); 넣기('s-addr', s.주소);
+    alertBox(s.연락처 ? '내 주소를 넣었어요' : '내 주소를 넣었어요. 연락처는 직접 적어 주세요');
   });
   function alertBox(t){ const el = document.getElementById('qToast'); if(el){ el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); } }
 })();
