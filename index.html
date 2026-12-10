@@ -502,7 +502,7 @@ const 창구 = 'https://script.google.com/macros/s/AKfycbxJ0NyX2wd7kC0I2TS2Cqc5t
 const 접수창구 = 'https://script.google.com/macros/s/AKfycby-wSC-Wl536qe6o_vrZ0zgxTK3FWGjKO34Sxm8R_C0e9JvypIbQ7DTqjGUWBiFEidbVw/exec';
 const 열쇠 = new URLSearchParams(location.search).get('k') || '';
 // 방사몰계산기(회원 확인으로 연 링크)인지: 회원 확인 때 이 휴대폰에 표시해 둠
-const 회원화면 = (() => { try{ return !!열쇠 && localStorage.getItem('bsm_mem_' + 열쇠.slice(0, 12)) === '1'; }catch(e){ return false; } })();
+let 회원화면 = (() => { try{ return !!열쇠 && localStorage.getItem('bsm_mem_' + 열쇠.slice(0, 12)) === '1'; }catch(e){ return false; } })();
 
 const $ = id => document.getElementById(id);
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
@@ -1034,7 +1034,11 @@ async function startGate(){
   if(!열쇠 || !접수창구){
     // 개인 링크 없이 열면 (방사몰 배너) → 회원 확인. 전에 이 휴대폰에서 확인했으면 그 링크로 바로 감
     const 내링크 = 보관.get('member_k');
-    if(내링크 && /^[A-Za-z0-9]{20,64}$/.test(내링크)){ location.replace('?k=' + 내링크); return; }
+    if(내링크 && /^[A-Za-z0-9]{20,64}$/.test(내링크)){
+      // 방사몰 배너(열쇠 없는 주소)로 들어온 것 = 방사몰계산기 회원. 창구가 회원 여부를 알려 주면 그걸로 다시 맞춤
+      try{ localStorage.setItem('bsm_mem_' + 내링크.slice(0, 12), '1'); }catch(e){}
+      location.replace('?k=' + 내링크); return;
+    }
     $('gate-msg').hidden = true; $('mem-form').hidden = false; $('m-tel').focus();
     return;
   }
@@ -1115,7 +1119,14 @@ function openApp(r, 미리){
   if(!미리) 확인반영(r);
   render(); loadProducts();
 }
+function 회원표시(r){
+  // 창구가 회원 여부(거래처 ID가 M- 로 시작)를 알려 주면 그대로 따름
+  if(!r || typeof r.회원 !== 'boolean' || !열쇠) return;
+  try{ r.회원 ? localStorage.setItem('bsm_mem_' + 열쇠.slice(0, 12), '1') : localStorage.removeItem('bsm_mem_' + 열쇠.slice(0, 12)); }catch(e){}
+  if(회원화면 !== r.회원){ 회원화면 = r.회원; steps(); render(); }
+}
 function 확인반영(r){
+  회원표시(r);
   보관.set(기억키, {pin: st.pin, 상호: r.상호});
   $('who').textContent = r.상호 + ' 님';
   const b = r.기본 || {};
