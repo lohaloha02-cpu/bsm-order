@@ -568,6 +568,9 @@ async function ask(body){
 }
 
 // 제조사를 먼저 고르는 분류: [제조사 키, 화면에 보이는 이름] — 보이는 순서대로 (원가계산기와 같은 이름)
+// 분류 칩·주문 이름에 보이는 분류 이름 (12/11 전무님: "자바라.주름방충망"으로 통일, 원가계산기와 같게). 창구가 주는 분류 값은 그대로.
+const 분류이름 = { '자바라방충망': '자바라.주름방충망' };
+const 분류보기 = c => 분류이름[c] || c;
 const 제조사묶음 = {
   '탈부착방충망': [['하이산업','하이산업']],
   '틀제작': [['성호알미늄','성호알미늄'], ['에이치에스','에이치에스']],
@@ -643,7 +646,7 @@ function chip(text, pressed, onClick){
 function renderCats(){
   const cats = [...new Set(st.products.map(p => p.분류))];
   const box = $('cats'); box.innerHTML = '';
-  cats.forEach(c => box.appendChild(chip(c, c === st.cat, () => pickCat(c))));
+  cats.forEach(c => box.appendChild(chip(분류보기(c), c === st.cat, () => pickCat(c))));
 }
 function 고를모델(){
   const list = st.products.filter(p => p.분류 === st.cat);
@@ -851,7 +854,7 @@ function render(){
   }
 
   $('summary').innerHTML = `
-    <p class="name">${p ? esc(p.분류 + ' · ' + modelName(p)) : '제품 미선택'}</p>
+    <p class="name">${p ? esc(분류보기(p.분류) + ' · ' + modelName(p)) : '제품 미선택'}</p>
     <p class="size">${esc(sizeLine)}</p>
     <div class="${st.phase === 'loading' ? 'loading' : ''}">${body}</div>
     <p class="note">화면 가격은 참고용입니다. 주문 접수 때 다시 계산해 확정합니다.</p>`;
@@ -892,7 +895,7 @@ function addToCart(stay){
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
   st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
-  st.cart.push({ 제품키: st.key, 이름: p ? p.분류 + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 });
+  st.cart.push({ 제품키: st.key, 이름: p ? 분류보기(p.분류) + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 });
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
   renderCart(); steps(); schedule();
