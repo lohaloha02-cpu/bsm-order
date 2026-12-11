@@ -104,7 +104,7 @@
   .qty input{width:56px; text-align:center; font:inherit; font-size:19px; font-weight:500; border:0; padding:0; background:none; color:var(--text)}
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
-  .opt .label .need{color:var(--orange)}
+  .opt .label .need{color:#E5383B; font-weight:700}
   .guide{margin:4px 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line, #e5e5e5)}
   .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
   .guide p{margin:8px 2px 0; font-size:13px; color:#555; line-height:1.5}
@@ -188,10 +188,13 @@
   .form-err{color:var(--orange); font-size:14px; margin:10px 0 0; min-height:1px}
   .form-err:empty{display:none}
   .sub0{display:block; margin-top:10px}
-  .field .need,.label .need{color:var(--orange)}
+  .field .need,.label .need{color:#E5383B; font-weight:700}
+  .label .need.ok{color:var(--muted); font-weight:400}
   .cart{list-style:none; margin:0; padding:0}
   .cart li{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px dashed var(--line)}
   .cart li:first-child{padding-top:0}
+  .cart li.editing{background:var(--soft); border-radius:12px; padding:12px 10px}
+  .cart .del.edit{margin-right:6px}
   .cart .info{flex:1; min-width:0}
   .cart .t{font-weight:700; font-size:15px; margin:0 0 3px}
   .cart .d{font-size:13px; color:var(--muted); margin:0; word-break:keep-all}
@@ -306,6 +309,7 @@
   .qseller{margin-top:14px; background:var(--soft); border-radius:12px; padding:12px 14px; font-size:14px; display:flex; justify-content:space-between; gap:10px; align-items:center}
   .qseller button{font:inherit; font-size:13px; border:0; background:none; color:var(--ink); text-decoration:underline; cursor:pointer; white-space:nowrap; min-height:40px}
   .qacts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .qorder{width:100%; margin-top:8px}
   .qback{margin-top:10px; font:inherit; font-size:14px; border:0; background:none; color:var(--muted); cursor:pointer; padding:10px 0}
   #qImg{width:100%; border-radius:12px; border:1px solid var(--line); display:block}
   .qtoast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--yellow); padding:10px 16px; border-radius:999px; font-size:14px; z-index:70; max-width:90vw; text-align:center}
@@ -517,6 +521,7 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
+      <button class="qgo qorder" id="qOrder" type="button">이 품목으로 방사몰에 주문하기</button>
       <button class="qback" id="qBack" type="button">← 다시 고치기</button>
       <p class="qnote">견적 기록에 저장됐어요. 저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
     </div>
@@ -728,7 +733,7 @@ async function pickModel(key, 이전){
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
 // 안전방범망 ⑥간격은 10mm 이하면 제작 안 됨 (외주 요청 8/18)
 function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n <= 10; }
-function 필수안내(o, v){ if(!v) return '· 꼭 넣어 주세요 (mm)'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 이하는 제작 안 돼요'; return '(mm)'; }
+function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 이하는 제작 안 돼요'; return '(mm)'; }
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
@@ -738,7 +743,7 @@ function renderOpts(){
   if(짝){
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label'; lab.append('형태 ');
-    const s = document.createElement('span'); s.className = 'need'; s.textContent = st.형태 ? '' : '· 골라 주세요'; lab.append(s);
+    const s = document.createElement('span'); s.className = 'need'; s.textContent = st.형태 ? '' : '*'; lab.append(s);
     wrap.appendChild(lab);
     const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', '형태');
     형태들(짝.base).forEach(f => c.appendChild(chip(f, st.형태 === f, () => {
@@ -762,8 +767,8 @@ function renderOpts(){
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
     lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
-    if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '· 골라 주세요'; lab.append(s); }
-    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = 필수안내(o, st.opt[o.이름]); lab.append(s); }
+    if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '*'; lab.append(s); }
+    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = 필수안내(o, st.opt[o.이름]); s.classList.toggle('ok', !!st.opt[o.이름] && !(o.이름 === '간격' && 간격불가())); lab.append(s); }
     else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
     wrap.appendChild(lab);
     if(o.입력){
@@ -774,7 +779,7 @@ function renderOpts(){
       inp.addEventListener('input', () => {
         const v = inp.value.trim(), 전 = !!st.opt[o.이름];
         if(v) st.opt[o.이름] = v; else delete st.opt[o.이름];
-        if(o.필수){ const s = lab.querySelector('.need'); if(s) s.textContent = 필수안내(o, v); if(전 !== !!v || o.이름 === '간격') schedule(); }
+        if(o.필수){ const s = lab.querySelector('.need'); if(s){ s.textContent = 필수안내(o, v); s.classList.toggle('ok', !!v && !(o.이름 === '간격' && 간격불가())); } if(전 !== !!v || o.이름 === '간격') schedule(); }
       });
       f.appendChild(inp); wrap.appendChild(f);
     }else{
@@ -898,10 +903,10 @@ function render(){
       <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
       ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
       ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}
-      <button type="button" class="btn add" data-act="add">주문 목록에 담기</button>`;
+      <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
       <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
-      <button type="button" class="btn add" data-act="add">주문 목록에 담기</button>`;
+      <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
     if(r.안내) t += ' (' + r.안내 + ')';
@@ -937,7 +942,8 @@ document.addEventListener('click', e => {
   if(act === 'add') addToCart();
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'goquote') $('qOpenBtn').click();
-  else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); renderCart(); steps(); render(); }
+  else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); if(st.editIdx != null) st.editIdx = null; renderCart(); steps(); render(); }
+  else if(act === 'edit') 담은품목고치기(+b.dataset.i);
   else if(act === 'cq'){
     // 담은 품목 수량 고치기: 금액 = 1개 판매가 × 수량 (주문 접수 때 창구가 다시 계산해 확정)
     const it = st.cart[+b.dataset.i]; if(!it) return;
@@ -951,7 +957,9 @@ function addToCart(stay){
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
   st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
-  st.cart.push({ 제품키: st.key, 이름: p ? 분류보기(p.분류) + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 });
+  const 품 = { 제품키: st.key, 이름: p ? 분류보기(p.분류) + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 };
+  if(st.editIdx != null && st.cart[st.editIdx]){ st.cart[st.editIdx] = 품; st.editIdx = null; window.토스트 && 토스트('주문 목록의 품목을 고쳤어요'); }
+  else st.cart.push(품);
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
   renderCart(); steps(); schedule();
@@ -1055,15 +1063,31 @@ $('ds-gu').addEventListener('change', () => {
     li.appendChild(btn); ul.appendChild(li);
   });
 });
+// 주문 목록 품목 옵션 수정: 그 품목을 계산 칸으로 다시 불러옴 → 고친 뒤 '고친 내용으로 바꾸기'를 누르면 같은 자리에 바뀜
+async function 담은품목고치기(i){
+  const it = st.cart[i]; if(!it) return;
+  const p = st.products.find(x => x.제품키 === it.제품키); if(!p) return;
+  st.editIdx = i;
+  st.cat = p.분류; renderCats();
+  st.mk = 제조사묶음[st.cat] ? ((표시들(p)[0] || {}).mk || null) : null; renderMakers();
+  const 짝 = 형태짝(it.제품키); st.형태 = 짝 ? 짝.형태 : null;
+  const 이전 = Object.assign({}, it.옵션);
+  String(it.메모 || '').split(', ').forEach(t => { const k = t.indexOf(': '); if(k > 0) 이전[t.slice(0, k)] = t.slice(k + 2); });
+  st.w = String(it.가로); st.h = String(it.세로); $('w').value = st.w; $('h').value = st.h; setQ(it.수량);
+  await pickModel(it.제품키, 이전);
+  steps(); render();
+  setTimeout(() => $('sec-opt').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+  window.토스트 && 토스트('옵션을 고친 뒤 \'고친 내용으로 바꾸기\'를 눌러 주세요');
+}
 function renderCart(){
   const ul = $('cart'); ul.innerHTML = '';
   st.cart.forEach((it, i) => {
-    const li = document.createElement('li');
+    const li = document.createElement('li'); if(st.editIdx === i) li.className = 'editing';
     const 옵 = Object.values(it.옵션).concat(it.메모 ? [it.메모] : []).join(' · ');
     li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}</p>
       <p class="d">${mm(it.가로)} × ${mm(it.세로)} mm${옵 ? ' · ' + esc(옵) : ''}</p>
       <div class="row2"><span class="cq"><button type="button" data-act="cq" data-d="-1" data-i="${i}" aria-label="수량 줄이기">−</button><b>${it.수량}</b><button type="button" data-act="cq" data-d="1" data-i="${i}" aria-label="수량 늘리기">+</button></span><span class="d">개</span>
-      <button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
+      <button type="button" class="del edit" data-act="edit" data-i="${i}" style="margin-top:0">옵션 수정</button><button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
       <div class="right"><span class="amt">${won(it.금액)}</span>${it.수량 > 1 ? `<p class="unit">1개 ${won(it.판매가 || Math.round(it.금액 / it.수량))}</p>` : ''}</div>`;
     ul.appendChild(li);
   });
@@ -1278,6 +1302,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 숫 = v => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
   const 내칸 = ['상호','번호','대표','연락처','주소','업태','종목','계좌','계좌2'];
   const 견 = { 부가: 보관.get('q_vat') === '없이' ? '없이' : '포함', blob: null, url: '', 파일: '', items: [], from: null };
+  window.토스트 = t => 알림(t);
   function 알림(t){ const el = $('qToast'); el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); }
   const 판매자 = () => 보관.get('seller') || {};
   const 정보다참 = s => !!(s.상호 && s.대표 && 숫(s.번호).toString().length === 10);
@@ -1420,6 +1445,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 율 = (p, c) => p > 0 ? Math.round((p - c) / p * 1000) / 10 : 0;
   function 부가표시(){ Array.from($('qVat').children).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 견.부가))); }
   Array.from($('qVat').children).forEach(b => b.onclick = () => { 견.부가 = b.dataset.v; 보관.set('q_vat', 견.부가); 부가표시(); 합계(); });
+  // 고객 견적서에는 사이즈와 색상만 (망·프레임·그릴·커버 색상 등 이름에 '색상'이 든 옵션). 주문에는 옵션이 모두 그대로 감 (12/11 전무님)
+  function 견적색상(it){ return Object.entries(it.옵션 || {}).filter(([k]) => /색상/.test(k)).map(([k, v]) => k + ' ' + v); }
   function 줄그리기(단가들){
     const box = $('qRows'); box.innerHTML = '';
     견.items.forEach((it, i) => {
@@ -1428,7 +1455,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         `<div><label class="qlab" for="qQ${i}">수량</label><input class="qin" id="qQ${i}" inputmode="numeric" autocomplete="off"></div>` +
         `<div><label class="qlab" for="qP${i}">내 판매 단가 (부가세 별도)</label><input class="qin" id="qP${i}" inputmode="numeric" autocomplete="off" placeholder="마진율을 넣으면 자동"></div></div><p class="mr" id="qR${i}"></p>`;
       d.querySelector('.t').textContent = (견.items.length > 1 ? (i + 1) + ') ' : '') + it.이름;
-      d.querySelector('.d').textContent = 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm' + (Object.values(it.옵션 || {}).length ? ' · ' + Object.values(it.옵션).join(' · ') : '');
+      d.querySelector('.d').textContent = 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm' + (견적색상(it).length ? ' · ' + 견적색상(it).join(' · ') : '');
       box.appendChild(d);
       $('qQ' + i).value = it.수량;
     });
@@ -1559,7 +1586,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   $('qMake').onclick = () => {
     const 고객 = $('qName').value.trim(), s = 판매자();
     const 품 = 견.items.map((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value);
-      return { 품명: it.이름, 규격: 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: Object.values(it.옵션 || {}).concat(it.메모 ? [it.메모] : []), 수량: q, 단가: p, 금액: q * p }; });
+      return { 품명: it.이름, 규격: 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: 견적색상(it), 수량: q, 단가: p, 금액: q * p }; });
     const 오류 = !고객 ? '고객 성함을 넣어 주세요.' : 품.some(x => !x.수량) ? '수량을 넣어 주세요.' : 품.some(x => !x.단가) ? (직접방식() ? '품목마다 판매 단가를 넣어 주세요.' : '내 판매 단가를 넣어 주세요. (마진율을 넣으면 자동으로 들어가요)')
       : !정보다참(s) ? '설정에서 내 사업자 정보(상호·사업자등록번호·대표자)를 먼저 넣어 주세요.' : '';
     if(오류){ $('qErr').textContent = 오류; $('qErr').hidden = false; return; }
@@ -1610,6 +1637,10 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     if(b.dataset.a === 'open') return 열기(r);
     // 견적 → 주문: 지금 가격으로 다시 계산해 주문 목록에 담음
     b.disabled = true; b.textContent = '가격 확인 중…';
+    try{ await 견적으로주문(r); }
+    finally{ b.disabled = false; b.textContent = '이 품목으로 방사몰 주문'; }
+  });
+  async function 견적으로주문(r){
     try{
       const res = await ask({요청:'판매가', 품목: r.품목.map(x => ({제품키:x.제품키, 가로:x.가로, 세로:x.세로, 옵션:x.옵션, 수량:x.수량}))});
       if(!res || res.상태 !== 'ok'){ 알림('지금 주문할 수 없는 품목이 있어요. 계산·주문 탭에서 다시 담아 주세요'); return; }
@@ -1620,8 +1651,21 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
       알림('주문 목록에 담았어요. 받는 곳을 넣고 주문 보내기를 눌러 주세요');
     }catch(ex){ 알림('연결이 끊겼어요. 다시 눌러 주세요'); }
-    finally{ b.disabled = false; b.textContent = '이 품목으로 방사몰 주문'; }
-  });
+  }
+  // 견적서 화면 맨 아래 '이 품목으로 방사몰에 주문하기' (12/11 전무님): 견적서를 닫고 받는 곳·입금으로
+  $('qOrder').onclick = async () => {
+    const b = $('qOrder');
+    if(견.from){   // 견적 기록에서 연 견적서: 그 품목을 지금 가격으로 다시 담음
+      b.disabled = true; b.textContent = '가격 확인 중…';
+      try{ 닫기(); await 견적으로주문(견.from); } finally{ b.disabled = false; b.textContent = '이 품목으로 방사몰에 주문하기'; }
+      return;
+    }
+    닫기();
+    if(!$('s-name').value && $('qName').value.trim()) $('s-name').value = $('qName').value.trim();
+    st.shipOpen = true; 화면('calc'); steps(); render();
+    setTimeout(() => $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+    알림('받는 곳을 넣고 주문 보내기를 눌러 주세요');
+  };
 
   // ── 내 주문 ──
   async function 주문불러오기(){
