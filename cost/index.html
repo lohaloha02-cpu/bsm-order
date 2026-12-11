@@ -115,6 +115,16 @@
   .field .unit{position:absolute; right:14px; bottom:17px; color:var(--muted); font-size:14px}
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
+  /* 안전방범망 실측 그림 + ③~⑥ 칸 (문자주문 페이지와 같게) */
+  .guide{margin:0 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line)}
+  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
+  .pair .opt{min-width:0}
+  .pair .opt:nth-child(-n+2){margin-top:0}
+  .pair .field input{font-size:18px; padding:11px 40px 11px 12px}
+  .opt .label .warn{color:var(--orange); margin-left:4px}
+  .opt .label .sub{color:var(--muted); font-size:12px}
+  .field input.text{font-size:17px; padding:12px 14px}
   .opt .plus{font-size:11px; color:var(--orange); margin-left:4px}
   .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
   .empty{color:var(--muted); font-size:14px; margin:0}
@@ -422,7 +432,11 @@
 
 (function () {
   var D = null;
-  var 상태 = { 분류: '', 제품: '', 선택: {} };
+  var 상태 = { 분류: '', 제품: '', 선택: {}, 입력: {} };
+  // 안전방범망 실측 칸 (그림 번호와 같게). 값은 견적서 옵션 줄에 같이 나감
+  var 실측칸 = [['좌우깊이', '③'], ['상하깊이', '④'], ['두께', '⑤'], ['간격', '⑥']];
+  function 실측대상(k) { return 분류of(k || '') === '안전방범망'; }
+  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n <= 10 ? '10mm 이하는 설치 안 돼요' : ''; }
   var 마진 = { mode: 'margin', 단위: 100 };
   var $ = function (id) { return document.getElementById(id); };
   var 원 = function (n) { return 쉼표_(n) + '원'; };
@@ -626,8 +640,64 @@
     });
     return { order: order, map: map, plus: plus };
   }
+  // 옵션 항목은 방사몰계산기(문자주문 페이지)와 똑같이: 판매가 창구의 옵션목록(이름·순서·값·입력칸)을 받아 씀.
+  // 원가 가감은 원가 시트(D.옵션)에서 이름·값이 같은 줄로 붙임. 창구를 못 받으면 원가 시트 옵션만 보여 줌.
+  var 판매가창구 = 'https://script.google.com/macros/s/AKfycbxJ0NyX2wd7kC0I2TS2Cqc5t51RqEClncFeI8vxImT-ynyngcAurA7xH6wlwOeoaYbhig/exec';
+  var 판매옵션 = {};
+  function 판매옵션받기() {
+    try {
+      fetch(판매가창구, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ 요청: '제품목록', 옵션포함: true }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r || r.상태 !== 'ok') return;
+          r.제품.forEach(function (p) { if (Array.isArray(p.옵션)) 판매옵션[p.제품키] = p.옵션; });
+          if (D && 상태.제품) { 그리기_옵션(); 계산(); }
+        }).catch(function () {});
+    } catch (e) {}
+  }
+  판매옵션받기();
+  function 옵션항목(k) {
+    var c = 옵션목록(k), list = 판매옵션[k], 항목 = [];
+    if (list) {
+      list.forEach(function (o) {
+        if (o.입력) 항목.push({ 이름: o.이름, 입력: true, 필수: !!o.필수 });
+        else 항목.push({ 이름: o.이름, 값: (o.선택값 || []).slice() });
+      });
+      // 원가 시트에만 있는 옵션·값도 빠뜨리지 않음 (원가가 달라지므로)
+      c.order.forEach(function (n) {
+        var h = 항목.filter(function (x) { return x.이름 === n && !x.입력; })[0];
+        if (!h) 항목.push({ 이름: n, 값: c.map[n].slice() });
+        else c.map[n].forEach(function (v) { if (h.값.indexOf(v) < 0) h.값.push(v); });
+      });
+    } else {
+      c.order.forEach(function (n) { 항목.push({ 이름: n, 값: c.map[n].slice() }); });
+      if (실측대상(k)) 실측칸.forEach(function (x) { 항목.push({ 이름: x[0], 입력: true, 필수: true }); });
+    }
+    return { 항목: 항목, plus: c.plus };
+  }
+  function 실측번호(n) { var x = 실측칸.filter(function (c) { return c[0] === n; })[0]; return x ? x[1] : ''; }
+  function 입력칸(h, 줄) {
+    var n = h.이름, mm = !!실측번호(n), w = document.createElement('div'); w.className = 'opt';
+    var l = document.createElement('p'); l.className = 'label'; l.textContent = (mm ? 실측번호(n) + ' ' : '') + n;
+    var wn = document.createElement('span'); wn.className = 'warn';
+    if (n === '간격') wn.textContent = 간격경고(상태.입력[n]);
+    else if (!mm) { wn.className = 'sub'; wn.textContent = ' (선택 · 직접 입력)'; }
+    l.appendChild(wn);
+    var f = document.createElement('div'); f.className = 'field';
+    var i = document.createElement('input'); i.value = 상태.입력[n] || ''; i.setAttribute('aria-label', n);
+    if (mm) { i.inputMode = 'decimal'; i.maxLength = 6; i.placeholder = '0'; } else { i.type = 'text'; i.className = 'text'; i.maxLength = 60; }
+    i.addEventListener('input', function () {
+      if (mm) this.value = this.value.replace(/[^\d.]/g, '');
+      var v = this.value.trim();
+      if (v) 상태.입력[n] = v; else delete 상태.입력[n];
+      if (n === '간격') wn.textContent = 간격경고(v);
+    });
+    f.appendChild(i);
+    if (mm) { var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'mm'; f.appendChild(u); }
+    w.appendChild(l); w.appendChild(f); (줄 || $('opts')).appendChild(w);
+  }
   function 그리기_옵션() {
-    var o = 옵션목록(상태.제품), box = $('opts'); box.innerHTML = '';
+    var o = 옵션항목(상태.제품), box = $('opts'); box.innerHTML = '';
     var 짝 = 형태짝(상태.제품);
     if (짝) {
       var fw = document.createElement('div'); fw.className = 'opt';
@@ -639,9 +709,19 @@
       });
       fw.appendChild(fc); box.appendChild(fw);
     }
-    if (!o.order.length) { if (!짝) box.innerHTML = '<p class="empty">이 제품은 옵션이 없습니다.</p>'; return; }
-    o.order.forEach(function (n) {
-      var vals = o.map[n];
+    // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 칸(한 줄에 2개) → 나머지 옵션 (방사몰계산기와 같은 순서)
+    var 줄 = null, 도면 = 실측대상(상태.제품);
+    if (도면) {
+      var g = document.createElement('figure'); g.className = 'guide';
+      g.innerHTML = '<a href="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 이상이어야 설치)"></a>';
+      box.appendChild(g);
+      줄 = document.createElement('div'); 줄.className = 'pair'; box.appendChild(줄);
+    }
+    var 순서 = 도면 ? o.항목.filter(function (h) { return 실측번호(h.이름); }).concat(o.항목.filter(function (h) { return !실측번호(h.이름); })) : o.항목;
+    if (!순서.length) { if (!짝) box.innerHTML = '<p class="empty">이 제품은 옵션이 없습니다.</p>'; return; }
+    순서.forEach(function (h) {
+      if (h.입력) { 입력칸(h, 도면 && 실측번호(h.이름) ? 줄 : null); return; }
+      var n = h.이름, vals = h.값;
       if (상태.선택[n] === undefined || vals.indexOf(상태.선택[n]) < 0) 상태.선택[n] = vals[0];
       var wrap = document.createElement('div'); wrap.className = 'opt';
       var lab = document.createElement('p'); lab.className = 'label'; lab.textContent = n; wrap.appendChild(lab);
@@ -778,7 +858,14 @@
 
   // ── 옵션동일 사이즈추가 (문자주문 페이지와 같은 방식: 지금 치수를 담고, 치수만 비워 다음 사이즈 받기) ──
   var 목록 = [];
-  function 옵션글(k) { return 옵션목록(k).order.map(function (n) { return n + ': ' + 상태.선택[n]; }); }
+  function 옵션글(k) {
+    var a = [];
+    옵션항목(k).항목.forEach(function (h) {
+      if (h.입력) { var v = 상태.입력[h.이름]; if (v) a.push(h.이름 + ': ' + v + (실측번호(h.이름) && /^[\d.]+$/.test(v) ? 'mm' : '')); }
+      else if (상태.선택[h.이름] !== undefined) a.push(h.이름 + ': ' + 상태.선택[h.이름]);
+    });
+    return a;
+  }
   function 지금품목() {
     if (!지금 || 지금.상태 !== 'ok' || !$('w').value || !$('h').value) return null;
     return { 키: 상태.제품, 품명: 표시이름() + ' ' + 분류보기(분류of(상태.제품)), w: Number($('w').value), h: Number($('h').value), 옵션: 옵션글(상태.제품), 원가: 지금.공급가, 수량: 수량() };
