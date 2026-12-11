@@ -1587,7 +1587,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   function 불러오기(){
     if(window.daum && window.daum.Postcode) return Promise.resolve();
     if(받는중) return 받는중;
-    받는중 = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = () => { 받는중 = null; no(); }; document.head.appendChild(sc); });
+    받는중 = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = () => { 받는중 = null; no(); }; document.head.appendChild(sc); });
     return 받는중;
   }
   function 닫기(){ 판.hidden = true; 칸.innerHTML = ''; }
