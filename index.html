@@ -720,10 +720,13 @@ function renderOpts(){
   if(/^안전방범망_/.test(st.key)){
     const g = document.createElement('div'); g.className = 'guide';
     g.innerHTML = '<a href="safety-guide.jpg" target="_blank" rel="noopener" title="크게 보기"><img src="safety-guide.jpg" alt="안전방범망 실측 도면: ① 가로 ② 세로 ③ 좌우깊이 ④ 상하깊이 ⑤ 두께 ⑥ 간격" loading="lazy" width="800" height="680"></a>' +
-      '<p>① 가로 · ② 세로는 위 치수 칸에, ③ 좌우깊이 · ④ 상하깊이 · ⑤ 두께 · ⑥ 간격은 아래 칸에 mm로 넣어 주세요. 그림을 누르면 크게 보여요.</p>';
+      '<p>① 가로 · ② 세로는 위 치수 칸에, ③ 좌우깊이 · ④ 상하깊이 · ⑤ 두께 · ⑥ 간격은 바로 아래 칸에 mm로 넣어 주세요. 그림을 누르면 크게 보여요.</p>';
     box.appendChild(g);
   }
-  st.optDefs.forEach(o => {
+  // 안전방범망: 도면 치수 칸(③~⑥)을 도면 바로 아래에 먼저, 나머지 옵션은 그 뒤에
+  const 도면먼저 = /^안전방범망_/.test(st.key);
+  const 보일순서 = 도면먼저 ? [...st.optDefs.filter(o => 도면번호[o.이름]), ...st.optDefs.filter(o => !도면번호[o.이름])] : st.optDefs;
+  보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
