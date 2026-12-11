@@ -731,9 +731,9 @@ async function pickModel(key, 이전){
 // ── 3. 옵션 ──
 // 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
-// 안전방범망 ⑥간격은 10mm 이하면 제작 안 됨 (외주 요청 8/18)
-function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n <= 10; }
-function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 이하는 제작 안 돼요'; return '(mm)'; }
+// 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
+function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
+function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
@@ -810,7 +810,7 @@ function missing(){
   if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
   const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
-  if(간격불가()) return '⑥ 간격은 10mm 넘게 넣어 주세요 (10mm 이하는 제작 안 돼요)';
+  if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
   return '';
 }
 // 1 → 2 → 3 차례로 보여 주기
