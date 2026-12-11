@@ -711,6 +711,9 @@ async function pickModel(key){
 // ── 3. 옵션 ──
 // 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
+// 안전방범망 ⑥간격은 10mm 이하면 제작 안 됨 (외주 요청 8/18)
+function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n <= 10; }
+function 필수안내(o, v){ if(!v) return '· 꼭 넣어 주세요 (mm)'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 이하는 제작 안 돼요'; return '(mm)'; }
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
@@ -732,7 +735,7 @@ function renderOpts(){
     lab.innerHTML = '';
     lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
     if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '· 골라 주세요'; lab.append(s); }
-    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '(mm)' : '· 꼭 넣어 주세요 (mm)'; lab.append(s); }
+    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = 필수안내(o, st.opt[o.이름]); lab.append(s); }
     else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
     wrap.appendChild(lab);
     if(o.입력){
@@ -743,7 +746,7 @@ function renderOpts(){
       inp.addEventListener('input', () => {
         const v = inp.value.trim(), 전 = !!st.opt[o.이름];
         if(v) st.opt[o.이름] = v; else delete st.opt[o.이름];
-        if(o.필수){ const s = lab.querySelector('.need'); if(s) s.textContent = v ? '(mm)' : '· 꼭 넣어 주세요 (mm)'; if(전 !== !!v) schedule(); }
+        if(o.필수){ const s = lab.querySelector('.need'); if(s) s.textContent = 필수안내(o, v); if(전 !== !!v || o.이름 === '간격') schedule(); }
       });
       f.appendChild(inp); wrap.appendChild(f);
     }else{
@@ -773,6 +776,7 @@ function missing(){
   if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
   const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
+  if(간격불가()) return '⑥ 간격은 10mm 넘게 넣어 주세요 (10mm 이하는 제작 안 돼요)';
   return '';
 }
 // 1 → 2 → 3 차례로 보여 주기
@@ -926,7 +930,7 @@ function addToCart(stay){
 }
 
 // ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
+function 옵션다고름(){ return !간격불가() && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
