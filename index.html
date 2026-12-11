@@ -105,6 +105,9 @@
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
   .opt .label .need{color:var(--orange)}
+  .guide{margin:4px 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line, #e5e5e5)}
+  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
+  .guide p{margin:8px 2px 0; font-size:13px; color:#555; line-height:1.5}
   .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
   .empty{color:var(--muted); font-size:14px; margin:0}
   /* 요약 (가격) */
@@ -706,24 +709,39 @@ async function pickModel(key){
 }
 
 // ── 3. 옵션 ──
+// 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
+const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
   box.innerHTML = '';
+  // 안전방범망: 실측 도면 (③~⑥ 번호가 아래 입력 칸과 같음)
+  if(/^안전방범망_/.test(st.key)){
+    const g = document.createElement('div'); g.className = 'guide';
+    g.innerHTML = '<a href="safety-guide.jpg" target="_blank" rel="noopener" title="크게 보기"><img src="safety-guide.jpg" alt="안전방범망 실측 도면: ① 가로 ② 세로 ③ 좌우깊이 ④ 상하깊이 ⑤ 두께 ⑥ 간격" loading="lazy" width="800" height="680"></a>' +
+      '<p>① 가로 · ② 세로는 위 치수 칸에, ③ 좌우깊이 · ④ 상하깊이 · ⑤ 두께 · ⑥ 간격은 아래 칸에 mm로 넣어 주세요. 그림을 누르면 크게 보여요.</p>';
+    box.appendChild(g);
+  }
   st.optDefs.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
-    lab.append(o.이름 + ' ');
+    lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
     if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '· 골라 주세요'; lab.append(s); }
+    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '(mm)' : '· 꼭 넣어 주세요 (mm)'; lab.append(s); }
     else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
     wrap.appendChild(lab);
     if(o.입력){
       const f = document.createElement('div'); f.className = 'field';
       const inp = document.createElement('input'); inp.className = 'text'; inp.value = st.opt[o.이름] || '';
       inp.setAttribute('aria-label', o.이름); inp.maxLength = 60;
-      inp.addEventListener('input', () => { const v = inp.value.trim(); if(v) st.opt[o.이름] = v; else delete st.opt[o.이름]; });
+      if(o.필수){ inp.inputMode = 'decimal'; inp.placeholder = 'mm'; }
+      inp.addEventListener('input', () => {
+        const v = inp.value.trim(), 전 = !!st.opt[o.이름];
+        if(v) st.opt[o.이름] = v; else delete st.opt[o.이름];
+        if(o.필수){ const s = lab.querySelector('.need'); if(s) s.textContent = v ? '(mm)' : '· 꼭 넣어 주세요 (mm)'; if(전 !== !!v) schedule(); }
+      });
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
@@ -750,6 +768,8 @@ function missing(){
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
   if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
+  const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
+  if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
   return '';
 }
 // 1 → 2 → 3 차례로 보여 주기
@@ -903,7 +923,7 @@ function addToCart(stay){
 }
 
 // ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return st.optDefs.every(o => o.입력 || st.opt[o.이름]); }
+function 옵션다고름(){ return st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
