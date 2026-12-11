@@ -116,8 +116,16 @@
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
   /* 안전방범망 실측 그림 + ③~⑥ 칸 (문자주문 페이지와 같게) */
-  .guide{margin:0 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line)}
-  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
+  /* 안전방범망 실측 그림: 위에서 본 모습 → 밀거나 › 누르면 옆에서 본 모습 (처음 한 번 살짝 밀렸다 돌아옴) */
+  .guide{margin:0 0 6px; position:relative; padding:0; border:0; background:none}
+  .guide .gs{display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .guide .gs::-webkit-scrollbar{display:none}
+  .guide .gs img{flex:0 0 90%; width:90%; max-width:none; height:auto; margin:0; display:block; background:#fff; border:1px solid var(--line); border-radius:12px; scroll-snap-align:start}
+  .guide .gs img:last-child{scroll-snap-align:end}
+  .guide .ga{position:absolute; top:50%; transform:translateY(-50%); width:60px; height:60px; padding:0; border:0; border-radius:50%; background:rgba(17,17,17,.42); color:#fff; font-size:38px; font-weight:700; line-height:56px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .guide .ga.next{right:4px} .guide .ga.prev{left:4px} .guide .ga[hidden]{display:none}
+  .guide.nudge .gs img{animation:gnudge 1s ease .3s 1}
+  @keyframes gnudge{0%,100%{transform:none} 45%{transform:translateX(-56px)}}
   .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
   .pair .opt{min-width:0}
   .pair .opt:nth-child(-n+2){margin-top:0}
@@ -436,7 +444,7 @@
   // 안전방범망 실측 칸 (그림 번호와 같게). 값은 견적서 옵션 줄에 같이 나감
   var 실측칸 = [['좌우깊이', '③'], ['상하깊이', '④'], ['두께', '⑤'], ['간격', '⑥']];
   function 실측대상(k) { return 분류of(k || '') === '안전방범망'; }
-  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n <= 10 ? '10mm 이하는 설치 안 돼요' : ''; }
+  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n < 10 ? '10mm 미만은 설치 안 돼요' : ''; }
   var 마진 = { mode: 'margin', 단위: 100 };
   var $ = function (id) { return document.getElementById(id); };
   var 원 = function (n) { return 쉼표_(n) + '원'; };
@@ -696,6 +704,28 @@
     if (mm) { var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'mm'; f.appendChild(u); }
     w.appendChild(l); w.appendChild(f); (줄 || $('opts')).appendChild(w);
   }
+  // 안전방범망 실측 그림 (방사몰계산기·원가계산기 같은 코드). 옵션 다시 그려도 보던 쪽 유지, 살짝 밀기는 처음 한 번만
+  function 실측그림() {
+    var g = document.createElement('figure'); g.className = 'guide';
+    g.innerHTML = '<div class="gs"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-top.png" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 가운데~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
+      + '<button type="button" class="ga prev" aria-label="위에서 본 모습 보기" hidden>‹</button><button type="button" class="ga next" aria-label="옆에서 본 모습 보기">›</button>';
+    var s = g.querySelector('.gs'), p = g.querySelector('.ga.prev'), n = g.querySelector('.ga.next');
+    function 표시() { var e = s.scrollLeft > s.clientWidth / 3; p.hidden = !e; n.hidden = e; 실측그림.쪽 = e ? 1 : 0; }
+    s.addEventListener('scroll', 표시, { passive: true }); s.addEventListener('scrollend', 표시);
+    n.onclick = function () { 실측그림.쪽 = 1; p.hidden = false; n.hidden = true; s.scrollTo({ left: s.scrollWidth, behavior: 'smooth' }); };
+    p.onclick = function () { 실측그림.쪽 = 0; p.hidden = true; n.hidden = false; s.scrollTo({ left: 0, behavior: 'smooth' }); };
+    if (실측그림.쪽) {
+      p.hidden = false; n.hidden = true;
+      setTimeout(function () { s.style.scrollBehavior = 'auto'; s.scrollLeft = s.scrollWidth; s.style.scrollBehavior = ''; }, 0);
+    } else if (!실측그림.밀어봄) {
+      var 밀기 = function () { if (실측그림.밀어봄) return; 실측그림.밀어봄 = true; g.classList.add('nudge'); };
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); 밀기(); } }, { threshold: 0.6 });
+        io.observe(g);
+      } else 밀기();
+    }
+    return g;
+  }
   function 그리기_옵션() {
     var o = 옵션항목(상태.제품), box = $('opts'); box.innerHTML = '';
     var 짝 = 형태짝(상태.제품);
@@ -712,8 +742,7 @@
     // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 칸(한 줄에 2개) → 나머지 옵션 (방사몰계산기와 같은 순서)
     var 줄 = null, 도면 = 실측대상(상태.제품);
     if (도면) {
-      var g = document.createElement('figure'); g.className = 'guide';
-      g.innerHTML = '<a href="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 이상이어야 설치)"></a>';
+      var g = 실측그림();
       box.appendChild(g);
       줄 = document.createElement('div'); 줄.className = 'pair'; box.appendChild(줄);
     }
