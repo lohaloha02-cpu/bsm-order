@@ -609,6 +609,9 @@ const 지금표시 = p => 표시들(p).find(x => x.mk === st.mk) || 표시들(p)
 const 제조사이름 = p => { const m = (제조사묶음[p.분류] || []).find(x => x[0] === 지금표시(p).mk); return m ? m[1] : ''; };
 // 모델 칩: 제조사로 묶인 분류는 제조사 뒤 이름만
 const modelShort = p => 지금표시(p).short;
+// 접이식처럼 편개·양개가 따로 있는 제품키: 모델 칩은 하나로 묶고, 옵션 맨 위 '형태'에서 편개·양개를 고름 (자바라주름과 같게, 12/11 전무님)
+const 형태짝 = k => { const m = /^(.*)_(편개|양개)$/.exec(k || ''); return m ? {base:m[1], 형태:m[2]} : null; };
+const 형태들 = base => ['편개','양개'].filter(f => st.products.some(p => p.제품키 === base + '_' + f));
 const modelName = p => 제조사이름(p) ? 제조사이름(p) + ' · ' + 지금표시(p).short : 지금표시(p).short;
 
 // ── 1. 제품 ──
@@ -660,7 +663,7 @@ function 고를모델(){
 }
 function pickCat(c){
   st.cat = c; st.mk = null; renderCats();
-  st.key = null; st.optDefs = []; st.opt = {}; st.same = false;
+  st.key = null; st.optDefs = []; st.opt = {}; st.same = false; st.형태 = null;
   if(제조사묶음[c]){
     const 있는 = 제조사묶음[c].filter(m => st.products.some(p => p.분류 === c && 표시들(p).some(x => x.mk === m[0])));
     if(있는.length === 1){ pickMaker(있는[0][0]); return; }   // 제조사가 하나면 바로 고름
@@ -680,7 +683,7 @@ function renderMakers(){
 }
 function pickMaker(k){
   st.mk = k; renderMakers();
-  st.key = null; st.optDefs = []; st.opt = {}; st.same = false;
+  st.key = null; st.optDefs = []; st.opt = {}; st.same = false; st.형태 = null;
   const list = 고를모델();
   if(list.length === 1){ renderModels(); pickModel(list[0].제품키); } else { renderOpts(); renderModels(); schedule(); }
 }
@@ -688,9 +691,16 @@ function renderModels(){
   const list = 고를모델();
   $('models-wrap').hidden = !st.cat || (!!제조사묶음[st.cat] && !st.mk);
   const box = $('models'); box.innerHTML = '';
-  list.forEach(p => box.appendChild(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키))));
+  const 본 = new Set(), 지금 = 형태짝(st.key);
+  list.forEach(p => {
+    const 짝 = 형태짝(p.제품키);
+    if(!짝){ box.appendChild(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키))); return; }
+    if(본.has(짝.base)) return; 본.add(짝.base);
+    const 이름 = modelShort(p).replace(/\s*(편개|양개)$/, '');
+    box.appendChild(chip(이름, !!지금 && 지금.base === 짝.base, () => { if(지금 && 지금.base === 짝.base) return; st.형태 = null; pickModel(짝.base + '_' + 형태들(짝.base)[0]); }));
+  });
 }
-async function pickModel(key){
+async function pickModel(key, 이전){
   st.key = key; renderModels();
   st.opt = {}; st.optDefs = []; st.same = false;
   $('opts').innerHTML = '<p class="empty">옵션을 불러오는 중…</p>';
@@ -703,6 +713,8 @@ async function pickModel(key){
     }
     if(st.key !== key) return;
     st.optDefs = st.optCache[key];
+    // 형태(편개·양개)만 바꿨으면 고른 옵션 중 새 제품에도 있는 것은 그대로 둠
+    if(이전) st.optDefs.forEach(o => { const v = 이전[o.이름]; if(v && (o.입력 || (o.선택값 || []).includes(v))) st.opt[o.이름] = v; });
     // 선택값이 하나뿐이면 미리 골라 둠
     st.optDefs.forEach(o => { if(!o.입력 && o.선택값 && o.선택값.length === 1) st.opt[o.이름] = o.선택값[0]; });
     renderOpts(); schedule();
@@ -722,6 +734,19 @@ function renderOpts(){
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
   box.innerHTML = '';
+  const 짝 = 형태짝(st.key);
+  if(짝){
+    const wrap = document.createElement('div'); wrap.className = 'opt';
+    const lab = document.createElement('p'); lab.className = 'label'; lab.append('형태 ');
+    const s = document.createElement('span'); s.className = 'need'; s.textContent = st.형태 ? '' : '· 골라 주세요'; lab.append(s);
+    wrap.appendChild(lab);
+    const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', '형태');
+    형태들(짝.base).forEach(f => c.appendChild(chip(f, st.형태 === f, () => {
+      st.형태 = f;
+      if(f !== 짝.형태) pickModel(짝.base + '_' + f, {...st.opt}); else { renderOpts(); schedule(); }
+    })));
+    wrap.appendChild(c); box.appendChild(wrap);
+  }
   // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 치수 칸(한 줄에 2개) → 나머지 옵션
   const 도면먼저 = /^안전방범망_/.test(st.key);
   let 치수줄 = null;
@@ -776,6 +801,7 @@ function missing(){
   if(!st.key) return '제품을 골라 주세요';
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+  if(형태짝(st.key) && !st.형태) left.unshift('형태');
   if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
   const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
@@ -933,7 +959,7 @@ function addToCart(stay){
 }
 
 // ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return !간격불가() && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
+function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
