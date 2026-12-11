@@ -103,10 +103,14 @@
   .qty button:hover{background:var(--strong)}
   .qty input{width:56px; text-align:center; font:inherit; font-size:19px; font-weight:500; border:0; padding:0; background:none; color:var(--text)}
   .opt{margin-top:18px}
-  .guide{margin:18px 0 0}
-  .guide img{display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--line); background:#fff}
   .opt:first-child{margin-top:0}
   .opt .label .need{color:var(--orange)}
+  .guide{margin:4px 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line, #e5e5e5)}
+  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
+  .guide p{margin:8px 2px 0; font-size:13px; color:#555; line-height:1.5}
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
+  .pair .opt{min-width:0}
+  .pair .opt:nth-child(-n+2){margin-top:0}
   .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
   .empty{color:var(--muted); font-size:14px; margin:0}
   /* 요약 (가격) */
@@ -708,38 +712,52 @@ async function pickModel(key){
 }
 
 // ── 3. 옵션 ──
+// 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
+const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
+// 안전방범망 ⑥간격은 10mm 이하면 제작 안 됨 (외주 요청 8/18)
+function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n <= 10; }
+function 필수안내(o, v){ if(!v) return '· 꼭 넣어 주세요 (mm)'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 이하는 제작 안 돼요'; return '(mm)'; }
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
   box.innerHTML = '';
-  // 안전방범망 실측 가이드: 실측 칸(좌우깊이 등) 바로 위에 한 번 보여 줌
-  const 가이드앞 = st.optDefs.find(o => o.입력 && /좌우깊이|상하깊이|두께|간격/.test(o.이름));
-  st.optDefs.forEach(o => {
-    if(o === 가이드앞){
-      const g = document.createElement('figure'); g.className = 'guide';
-      g.innerHTML = '<img src="guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 이상이어야 설치)">';
-      box.appendChild(g);
-    }
+  // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 치수 칸(한 줄에 2개) → 나머지 옵션
+  const 도면먼저 = /^안전방범망_/.test(st.key);
+  let 치수줄 = null;
+  if(도면먼저){
+    const g = document.createElement('figure'); g.className = 'guide';
+    g.innerHTML = '<a href="guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 넘어야 설치)"></a>';
+    box.appendChild(g);
+    if(st.optDefs.some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
+  }
+  const 보일순서 = 도면먼저 ? [...st.optDefs.filter(o => 도면번호[o.이름]), ...st.optDefs.filter(o => !도면번호[o.이름])] : st.optDefs;
+  보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
-    lab.append(o.이름 + ' ');
+    lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
     if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '· 골라 주세요'; lab.append(s); }
+    else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = 필수안내(o, st.opt[o.이름]); lab.append(s); }
     else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
     wrap.appendChild(lab);
     if(o.입력){
       const f = document.createElement('div'); f.className = 'field';
       const inp = document.createElement('input'); inp.className = 'text'; inp.value = st.opt[o.이름] || '';
       inp.setAttribute('aria-label', o.이름); inp.maxLength = 60;
-      inp.addEventListener('input', () => { const v = inp.value.trim(); if(v) st.opt[o.이름] = v; else delete st.opt[o.이름]; });
+      if(o.필수){ inp.inputMode = 'decimal'; inp.placeholder = 'mm'; }
+      inp.addEventListener('input', () => {
+        const v = inp.value.trim(), 전 = !!st.opt[o.이름];
+        if(v) st.opt[o.이름] = v; else delete st.opt[o.이름];
+        if(o.필수){ const s = lab.querySelector('.need'); if(s) s.textContent = 필수안내(o, v); if(전 !== !!v || o.이름 === '간격') schedule(); }
+      });
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
       o.선택값.forEach(v => c.appendChild(chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); })));
       wrap.appendChild(c);
     }
-    box.appendChild(wrap);
+    (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
   });
 }
 
@@ -759,6 +777,9 @@ function missing(){
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
   if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
+  const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
+  if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
+  if(간격불가()) return '⑥ 간격은 10mm 넘게 넣어 주세요 (10mm 이하는 제작 안 돼요)';
   return '';
 }
 // 1 → 2 → 3 차례로 보여 주기
@@ -912,7 +933,7 @@ function addToCart(stay){
 }
 
 // ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return st.optDefs.every(o => o.입력 || st.opt[o.이름]); }
+function 옵션다고름(){ return !간격불가() && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
