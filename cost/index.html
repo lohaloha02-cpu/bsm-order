@@ -436,7 +436,7 @@
   // 안전방범망 실측 칸 (그림 번호와 같게). 값은 견적서 옵션 줄에 같이 나감
   var 실측칸 = [['좌우깊이', '③'], ['상하깊이', '④'], ['두께', '⑤'], ['간격', '⑥']];
   function 실측대상(k) { return 분류of(k || '') === '안전방범망'; }
-  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n <= 10 ? '10mm 이하는 설치 안 돼요' : ''; }
+  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n < 10 ? '10mm 미만은 설치 안 돼요' : ''; }
   var 마진 = { mode: 'margin', 단위: 100 };
   var $ = function (id) { return document.getElementById(id); };
   var 원 = function (n) { return 쉼표_(n) + '원'; };
