@@ -281,6 +281,20 @@
   .mwrap .qin{padding-right:40px}
   .mwrap .u{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:15px}
   .qmrate{margin:6px 0 0; font-size:13px; color:var(--muted)}
+  /* 판매가 설정 (원가계산기와 같은 모양) */
+  .pset{margin-top:16px; background:var(--soft); border-radius:14px; padding:14px}
+  .pset h3{margin:0 0 4px; font-size:16px; font-weight:700; display:flex; align-items:center; gap:8px}
+  .pset h3 i{font-style:normal; display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px; background:var(--yellow); color:var(--ink); font-size:13px; box-shadow:inset 0 0 0 2px var(--ink)}
+  .pset .lead{margin:0 0 12px; font-size:12.5px; color:var(--muted)}
+  .pset .chip{background:var(--card)}
+  .pset .chip[aria-pressed="true"]{background:var(--ink)}
+  .pset .qin{background:var(--card)}
+  .pset .pmode{margin-bottom:10px}
+  .pset .pmode .chip{min-height:40px; font-size:14px; font-weight:500}
+  .presets{display:flex; flex-wrap:nowrap; gap:5px; margin-top:10px}
+  .presets .chip{flex:1 1 0; min-width:0; min-height:34px; padding:6px 2px; font-size:13px; justify-content:center; text-align:center; white-space:nowrap}
+  .pround{display:flex; gap:6px; align-items:center; margin-top:10px; font-size:12.5px; color:var(--muted)}
+  .pround .chip{min-height:30px; padding:4px 10px; font-size:12.5px}
   .qsum{margin:12px 0 0; font-size:14px; color:var(--muted)}
   .qsum b{color:var(--text)}
   .qseller{margin-top:14px; background:var(--soft); border-radius:12px; padding:12px 14px; font-size:14px; display:flex; justify-content:space-between; gap:10px; align-items:center}
@@ -473,10 +487,17 @@
       <p class="qinfo">내 사업자 이름으로 견적서를 만들어요. 방사몰 가격과 마진은 견적서에 나오지 않아요.</p>
       <label class="qlab" for="qName">고객 성함</label>
       <input class="qin" id="qName" placeholder="예: 홍길동" autocomplete="off" maxlength="30">
-      <label class="qlab" for="qMargin">내 마진율 (판매가 기준)</label>
-      <div class="mwrap"><input class="qin" id="qMargin" inputmode="decimal" autocomplete="off" placeholder="예: 30" maxlength="5"><span class="u">%</span></div>
-      <p class="qmrate">마진율 대신 아래 품목마다 <b>내 판매 단가</b>를 직접 넣어도 돼요. 그러면 마진율이 몇 %인지 바로 보여요.</p>
-      <p class="qmrate" id="qMrate"></p>
+      <section class="pset" id="qPset">
+        <h3><i>₩</i>판매가 설정</h3>
+        <p class="lead" id="qMlead"></p>
+        <div class="qseg pmode" role="group" aria-label="계산 방식"><button type="button" class="chip" data-mode="margin" aria-pressed="true">마진율 적용</button><button type="button" class="chip" data-mode="price" aria-pressed="false">판매가 적용</button></div>
+        <div id="qMbox">
+          <div class="mwrap"><input class="qin" id="qMargin" inputmode="decimal" autocomplete="off" placeholder="마진율 예: 30 (판매가 기준)" maxlength="5" aria-label="내 마진율 (판매가 기준)"><span class="u">%</span></div>
+          <div class="presets" id="qPresets"></div>
+          <div class="pround"><span>반올림</span><span class="chips" id="qRr"></span></div>
+        </div>
+        <p class="qmrate" id="qMrate"></p>
+      </section>
       <p class="qlab">부가세</p>
       <div class="qseg" id="qVat"><button type="button" class="chip" data-v="포함" aria-pressed="false">부가세 포함</button><button type="button" class="chip" data-v="없이" aria-pressed="false">부가세 없이</button></div>
       <div id="qRows"></div>
@@ -1250,7 +1271,13 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
   // ── 설정 ──
   let 반올림 = Number(보관.get('q_round')) || 100;
-  function 반올림표시(){ Array.from($('qSr').children).forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.r) === 반올림))); }
+  function 반올림표시(){ [$('qSr'), $('qRr')].forEach(box => Array.from(box.children).forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.r) === 반올림)))); }
+  // 견적서 판매가 설정 안의 반올림 (설정 탭과 같은 값, 누르면 바로 저장)
+  [[100, '100원'], [1000, '1,000원'], [10000, '10,000원']].forEach(([r, t]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.r = r; b.textContent = t;
+    b.onclick = () => { 반올림 = r; 보관.set('q_round', r); 반올림표시(); 단가채우기(); };
+    $('qRr').appendChild(b);
+  });
   Array.from($('qSr').children).forEach(b => b.onclick = () => { 반올림 = Number(b.dataset.r); 반올림표시(); });
   function 설정채우기(){
     const s = 판매자(); 내칸.forEach(k => $('qS' + k).value = s[k] || '');
@@ -1288,7 +1315,25 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   // ── 내 고객 견적서 ──
   // 방사몰 금액(부가세 포함) → 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도)
   const 매입단가 = it => it.금액 / it.수량 / 1.1;
+  // 판매가 설정: 'margin' = 마진율 적용(품목마다 단가 자동), 'price' = 판매가 적용(품목마다 직접 입력)
+  let 견방식 = 보관.get('q_mode') === 'price' ? 'price' : 'margin';
+  const 직접방식 = () => 견방식 === 'price';
+  function 방식표시(){
+    document.querySelectorAll('#qPset [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === 견방식)));
+    $('qMbox').hidden = 직접방식();
+    $('qMlead').textContent = 직접방식() ? '아래 품목마다 판매 단가(부가세 별도)를 넣으세요. 마진율이 바로 보여요.' : '마진율을 넣으면 아래 품목마다 판매 단가가 채워져요. 채운 뒤 고쳐도 돼요.';
+    견.items.forEach((it, i) => { const el = $('qP' + i); if(el) el.placeholder = 직접방식() ? '입력' : '마진율을 넣으면 자동'; });
+  }
+  document.querySelectorAll('#qPset [data-mode]').forEach(b => b.onclick = () => {
+    견방식 = b.dataset.mode; 보관.set('q_mode', 견방식); 방식표시(); 단가채우기();
+  });
+  [15, 20, 25, 30, 35, 40].forEach(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n + '%';
+    b.onclick = () => { $('qMargin').value = n; 단가채우기(); };
+    $('qPresets').appendChild(b);
+  });
   function 내단가(it){
+    if(직접방식()) return 0;
     const m = 마진읽기('qMargin'), 원가 = 매입단가(it);
     if(!(m >= 0)) return 0;
     if(m >= 100) return 0;
@@ -1336,7 +1381,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     $('qName').value = rec ? rec.고객 : ''; $('qMemo').value = rec ? rec.비고 || '' : '';
     $('qMargin').value = rec ? (rec.마진단위 === '원' ? '' : rec.마진 || '') : (보관.get('q_margin_unit') === '원' ? '' : 보관.get('q_margin') || '');
     if(rec) 견.부가 = rec.부가;
-    부가표시(); 줄그리기(rec ? rec.품목.map(x => x.내단가) : null); 판매자줄();
+    견방식 = rec ? (rec.방식 === 'price' ? 'price' : 'margin') : (보관.get('q_mode') === 'price' ? 'price' : 'margin');
+    부가표시(); 반올림표시(); 줄그리기(rec ? rec.품목.map(x => x.내단가) : null); 방식표시(); 판매자줄();
     $('qErr').hidden = true; $('qForm').hidden = false; $('qOut').hidden = true; $('qWrap').hidden = false;
     if(!$('qName').value) setTimeout(() => $('qName').focus(), 60);
   }
@@ -1436,7 +1482,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const 고객 = $('qName').value.trim(), s = 판매자();
     const 품 = 견.items.map((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value);
       return { 품명: it.이름, 규격: 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: Object.values(it.옵션 || {}).concat(it.메모 ? [it.메모] : []), 수량: q, 단가: p, 금액: q * p }; });
-    const 오류 = !고객 ? '고객 성함을 넣어 주세요.' : 품.some(x => !x.수량) ? '수량을 넣어 주세요.' : 품.some(x => !x.단가) ? '내 판매 단가를 넣어 주세요. (마진율을 넣으면 자동으로 들어가요)'
+    const 오류 = !고객 ? '고객 성함을 넣어 주세요.' : 품.some(x => !x.수량) ? '수량을 넣어 주세요.' : 품.some(x => !x.단가) ? (직접방식() ? '품목마다 판매 단가를 넣어 주세요.' : '내 판매 단가를 넣어 주세요. (마진율을 넣으면 자동으로 들어가요)')
       : !정보다참(s) ? '설정에서 내 사업자 정보(상호·사업자등록번호·대표자)를 먼저 넣어 주세요.' : '';
     if(오류){ $('qErr').textContent = 오류; $('qErr').hidden = false; return; }
     $('qErr').hidden = true;
@@ -1445,7 +1491,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const o = { 사업자: s, 고객, 날짜, 번호: 견.from ? 견.from.번호 : 'Q' + 날짜.replace(/-/g, '') + '-' + 두(t.getHours()) + 두(t.getMinutes()) + 두(t.getSeconds()),
       품목: 품, 공급, 부가세: 부, 합계: 공급 + 부, 없이, 계좌: 없이 ? (s.계좌2 || s.계좌) : s.계좌, 비고: $('qMemo').value.trim() };
     // 견적 기록에 저장 (같은 번호면 고침)
-    const rec = { 번호: o.번호, 날짜, 고객, 비고: o.비고, 부가: 견.부가, 마진: $('qMargin').value ? String(마진읽기('qMargin')) : '', 합계: o.합계,
+    const rec = { 번호: o.번호, 날짜, 고객, 비고: o.비고, 부가: 견.부가, 방식: 견방식, 마진: !직접방식() && $('qMargin').value ? String(마진읽기('qMargin')) : '', 합계: o.합계,
       품목: 견.items.map((it, i) => ({ 제품키: it.제품키, 이름: it.이름, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 메모: it.메모 || '', 수량: 품[i].수량, 판매가: it.판매가, 금액: it.금액 / it.수량 * 품[i].수량, 내단가: 품[i].단가 })) };
     const 기록 = (보관.get('quotes') || []).filter(x => x.번호 !== rec.번호); 기록.unshift(rec); 보관.set('quotes', 기록.slice(0, 100));
     견.from = rec;
