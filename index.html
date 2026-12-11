@@ -1249,16 +1249,34 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     $('tabs').hidden = false;
     보관.set('member_k', 열쇠);   // 홈 화면 앱(주소에 열쇠 없음)도 이 링크로 열리게
     { const s = 판매자(), t = 보관.get('mem_tel'); if(t && !s.연락처){ s.연락처 = t; 보관.set('seller', s); } }
-    if(!정보다참(판매자()) && !보관.get('onboarded')){ $('onboard').hidden = false; 화면('settings'); }
+    // 기억된 휴대폰(미리)이면 창구 답(저장된 내 사업자 정보)을 받은 뒤 확인반영에서 정함 → 첫 화면이 잠깐 번쩍이지 않게
+    if(!미리 && !정보다참(판매자()) && !보관.get('onboarded')){ $('onboard').hidden = false; 화면('settings'); }
   };
+  // 내 사업자 정보는 접수 창구(방사몰 주문 장부)에도 보관 → 다른 휴대폰·브라우저·홈 화면 앱에서도 그대로 (12/11)
+  async function 내정보올리기(s){
+    보관.set('seller_dirty', 1);   // 못 올렸으면 다음에 다시
+    try{
+      const r = await 접수({요청:'내정보변경', 상호: s.상호, 사업자번호: s.번호, 내정보: s});
+      if(r.상태 === 'ok'){ 보관.set('seller_dirty', 0); 보관.set('seller_synced_name', s.상호); 보관.set('seller_synced_biz', s.번호); return true; }
+    }catch(e){}
+    return false;
+  }
   확인반영 = function(r){
     원래확인반영(r);
     const s = 판매자();
+    const 서버 = (r.내정보 && typeof r.내정보 === 'object') ? r.내정보 : null;
+    // 창구에 저장된 정보가 있으면 그걸로 (이 휴대폰에서 고치고 아직 못 올린 게 있으면 이 휴대폰 것)
+    if(서버 && !보관.get('seller_dirty')) 내칸.forEach(k => { if(서버[k]) s[k] = String(서버[k]); });
     if(!s.상호 && r.상호){ s.상호 = r.상호; }
     if(!s.번호 && r.사업자번호){ s.번호 = r.사업자번호; }
     // 연락처가 비어 있으면 로그인한 휴대폰 번호로 채움
     if(!s.연락처){ const t = 보관.get('mem_tel') || (회원화면 && r.기본 && r.기본.연락처) || ''; if(t) s.연락처 = t; }
     보관.set('seller', s);
+    if(정보다참(s)){
+      if(!서버 || 보관.get('seller_dirty')) 내정보올리기(s);   // 전에 이 휴대폰에만 넣어 둔 정보 → 창구에도
+      보관.set('onboarded', 1);
+      if(!$('onboard').hidden){ $('onboard').hidden = true; if(지금화면 === 'settings') 화면('calc'); }
+    } else if(!보관.get('onboarded') && $('onboard').hidden){ $('onboard').hidden = false; 화면('settings'); }
     if(지금화면 === 'settings') 설정채우기();
   };
 
@@ -1304,13 +1322,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     if($('qSm').value && !(m >= 0 && m < 100)){ err.textContent = '마진율은 0~99 사이로 넣어 주세요.'; err.hidden = false; return; }
     const 전 = 판매자();
     보관.set('seller', s); 보관.set('q_margin', $('qSm').value ? String(m) : ''); 보관.set('q_margin_unit', '%'); 보관.set('q_round', 반올림); 보관.set('onboarded', 1);
-    // 상호·사업자번호가 바뀌면 방사몰 주문 장부(접수 시트)도 고침
-    if(s.상호 !== 보관.get('seller_synced_name') || 숫(s.번호) !== 숫(보관.get('seller_synced_biz'))){
-      try{
-        const r = await 접수({요청:'내정보변경', 상호: s.상호, 사업자번호: s.번호});
-        if(r.상태 === 'ok'){ 보관.set('seller_synced_name', s.상호); 보관.set('seller_synced_biz', s.번호); $('who').textContent = s.상호 + ' 님'; }
-      }catch(e){}
-    }
+    // 방사몰 주문 장부(접수 시트)에도 저장 → 다른 휴대폰에서 로그인해도 다시 안 물어봄
+    내정보올리기(s).then(ok => { if(ok) $('who').textContent = s.상호 + ' 님'; });   // 기다리지 않음 (못 올리면 다음에 열 때 다시)
     const 처음 = !$('onboard').hidden; $('onboard').hidden = true;
     설치표시();
     알림(처음 ? '저장했어요. 이제 계산·주문 탭에서 시작하세요' : '저장했어요');
