@@ -103,6 +103,8 @@
   .qty button:hover{background:var(--strong)}
   .qty input{width:56px; text-align:center; font:inherit; font-size:19px; font-weight:500; border:0; padding:0; background:none; color:var(--text)}
   .opt{margin-top:18px}
+  .guide{margin:18px 0 0}
+  .guide img{display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--line); background:#fff}
   .opt:first-child{margin-top:0}
   .opt .label .need{color:var(--orange)}
   .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
@@ -711,7 +713,14 @@ function renderOpts(){
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
   box.innerHTML = '';
+  // 안전방범망 실측 가이드: 실측 칸(좌우깊이 등) 바로 위에 한 번 보여 줌
+  const 가이드앞 = st.optDefs.find(o => o.입력 && /좌우깊이|상하깊이|두께|간격/.test(o.이름));
   st.optDefs.forEach(o => {
+    if(o === 가이드앞){
+      const g = document.createElement('figure'); g.className = 'guide';
+      g.innerHTML = '<img src="guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 이상이어야 설치)">';
+      box.appendChild(g);
+    }
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
