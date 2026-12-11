@@ -5,6 +5,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.includes('/cost/')) return; // 원가계산기는 저장본 안 만듦 (항상 로그인 후 새로 받음)
   e.respondWith(fetch(e.request).then(r => { if (r.ok && (e.request.mode === 'navigate' || /\.(png|woff2)$/.test(u.pathname))) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request.mode === 'navigate' ? './' : e.request, cp)); } return r; })
     .catch(() => caches.match(e.request.mode === 'navigate' ? './' : e.request)));
 });
