@@ -108,6 +108,9 @@
   .guide{margin:4px 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line, #e5e5e5)}
   .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
   .guide p{margin:8px 2px 0; font-size:13px; color:#555; line-height:1.5}
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
+  .pair .opt{min-width:0}
+  .pair .opt:nth-child(-n+2){margin-top:0}
   .hint{font-size:13px; color:var(--muted); margin:10px 0 0}
   .empty{color:var(--muted); font-size:14px; margin:0}
   /* 요약 (가격) */
@@ -719,15 +722,15 @@ function renderOpts(){
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
   box.innerHTML = '';
-  // 안전방범망: 실측 도면 (③~⑥ 번호가 아래 입력 칸과 같음)
-  if(/^안전방범망_/.test(st.key)){
-    const g = document.createElement('div'); g.className = 'guide';
-    g.innerHTML = '<a href="safety-guide.jpg" target="_blank" rel="noopener" title="크게 보기"><img src="safety-guide.jpg" alt="안전방범망 실측 도면: ① 가로 ② 세로 ③ 좌우깊이 ④ 상하깊이 ⑤ 두께 ⑥ 간격" loading="lazy" width="800" height="680"></a>' +
-      '<p>① 가로 · ② 세로는 위 치수 칸에, ③ 좌우깊이 · ④ 상하깊이 · ⑤ 두께 · ⑥ 간격은 바로 아래 칸에 mm로 넣어 주세요. 그림을 누르면 크게 보여요.</p>';
-    box.appendChild(g);
-  }
-  // 안전방범망: 도면 치수 칸(③~⑥)을 도면 바로 아래에 먼저, 나머지 옵션은 그 뒤에
+  // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 치수 칸(한 줄에 2개) → 나머지 옵션
   const 도면먼저 = /^안전방범망_/.test(st.key);
+  let 치수줄 = null;
+  if(도면먼저){
+    const g = document.createElement('figure'); g.className = 'guide';
+    g.innerHTML = '<a href="guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 넘어야 설치)"></a>';
+    box.appendChild(g);
+    if(st.optDefs.some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
+  }
   const 보일순서 = 도면먼저 ? [...st.optDefs.filter(o => 도면번호[o.이름]), ...st.optDefs.filter(o => !도면번호[o.이름])] : st.optDefs;
   보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
@@ -754,7 +757,7 @@ function renderOpts(){
       o.선택값.forEach(v => c.appendChild(chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); })));
       wrap.appendChild(c);
     }
-    box.appendChild(wrap);
+    (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
   });
 }
 
