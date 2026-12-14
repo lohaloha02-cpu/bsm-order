@@ -23,6 +23,7 @@
 <link rel="preload" href="fonts/GmarketSansBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face{font-family:"GmarketSans"; src:url("fonts/GmarketSansMedium.woff2") format("woff2"); font-weight:100 600; font-display:swap}
+  @font-face{font-family:"GmarketSansBrandLight"; src:url("fonts/GmarketSansLight-brand.woff2") format("woff2"); font-weight:300; font-display:swap} /* 로고 옆 글자 전용(계산기·원가 글자만 담은 작은 파일) */
   @font-face{font-family:"GmarketSans"; src:url("fonts/GmarketSansBold.woff2") format("woff2"); font-weight:700 900; font-display:swap}
   :root{
     --yellow:#FFD42F; --black:#0C0C0C; --orange:#FC5230; --ink:#2B2B2B;
@@ -45,7 +46,7 @@
   }
   .brand{display:flex; align-items:center; gap:5px; line-height:0; text-decoration:none; color:var(--black)}
   .brand img{height:30px; width:auto; display:block}
-  .brand span{font-size:26.4px; line-height:1; font-weight:700; letter-spacing:-.5px; transform:translateY(1px)} /* 로고 '방사몰' 글자 높이(그림 높이의 76%)와 같게: 그림 높이 × 0.88 */
+  .brand span{font-family:"GmarketSansBrandLight","GmarketSans",sans-serif; font-size:26.4px; line-height:1; font-weight:300; letter-spacing:-.5px; transform:translateY(1px)} /* 로고 '방사몰' 글자 높이(그림 높이의 76%)와 같게: 그림 높이 × 0.88 */
   @media (min-width:900px){ .brand img{height:34px} .brand span{font-size:30px} }
   section.card{scroll-margin-top:64px}
   section.card.reveal{animation:rise .38s cubic-bezier(.2,.8,.2,1)}
