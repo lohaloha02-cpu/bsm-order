@@ -104,6 +104,7 @@
   .chip{font:inherit; font-size:14px; border:1.5px solid transparent; background:var(--soft); color:var(--text); padding:10px 15px; border-radius:999px; cursor:pointer; min-height:44px; transition:background .15s, transform .08s}
   .chip:hover{background:var(--strong)}
   .chip:active{transform:scale(.97)}
+  .sale{display:inline-block; background:#D92D20; color:#fff; font-size:12px; font-weight:700; line-height:1; padding:4px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; white-space:nowrap; text-decoration:none}
   .chip[aria-pressed="true"]{background:var(--chip-on-bg); border-color:var(--chip-on-bg); color:var(--chip-on-text); font-weight:500}
   .chip:focus-visible,.field input:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
   .sub{margin-top:16px; padding-top:16px; border-top:1px dashed var(--line)}
@@ -511,6 +512,12 @@
   function 형태들(base) { return ['편개', '양개'].filter(function (f) { return D.제품.some(function (r) { return String(r[0]) === base + '_' + f; }); }); }
   function 표시이름() { var l = 표시들(상태.제품); return (상태.표시 && l.some(function (x) { return x.이름 === 상태.표시; })) ? 상태.표시 : l[0].이름; }
 
+  // ── 기간 할인 안내 (12/14 전무님) ── 판매가 창구가 주는 할인 {율, 끝}. 가격은 창구가 이미 할인해서 줌, 여기는 안내만
+  function 할인중(h) { return !!h && h.율 > 0 && new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) <= String(h.끝); }
+  function 할인글(h, 길게) { var d = String(h.끝).split('-'); return Math.round(h.율 * 100) + '% 할인' + (길게 ? ' · ' + (+d[1]) + '월 ' + (+d[2]) + '일까지' : ''); }
+  function 할인딱지(h, 길게) { var s = document.createElement('span'); s.className = 'sale'; s.textContent = 할인글(h, 길게); return s; }
+  var 할인표 = {};
+  function 할인칩(b, 키들) { if (키들.length && 키들.every(function (k) { return 할인중(할인표[k]); })) b.appendChild(할인딱지(할인표[키들[0]])); return b; }
   // ── 홈페이지 품절 연동 (12/14 전무님) ── 홈페이지 계산기 관리자에서 품절을 켜고 끄면 여기도 따라감. 방사몰계산기·원가계산기 같은 코드.
   // 아래 열쇠는 홈페이지 계산기가 모든 방문자에게 주는 공개용(anon, 읽기)이라 비밀이 아님. [제품키 앞부분, 홈페이지 제품 slug]
   var 홈품절주소 = 'https://mxpxwwyisvfzsqrekxax.supabase.co/rest/v1/products?select=slug,is_sold_out';
@@ -627,7 +634,7 @@
   function 그리기_제조사() {
     var 목록 = 제조사들(), box = $('makers'); box.innerHTML = '';
     $('makerWrap').hidden = !목록.length;
-    목록.forEach(function (m) { var 전부 = 분류칩들().filter(function (x) { return x.제조사 === m; }).every(function (x) { return 품절인가(x.k); }); var b = 칩(품절글(m, 전부), m === 상태.제조사, function () { 고르기_제조사(m); }); b.dataset.mk = m; box.appendChild(b); });
+    목록.forEach(function (m) { var 전부 = 분류칩들().filter(function (x) { return x.제조사 === m; }).every(function (x) { return 품절인가(x.k); }); var b = 칩(품절글(m, 전부), m === 상태.제조사, function () { 고르기_제조사(m); }); b.dataset.mk = m; box.appendChild(할인칩(b, 분류칩들().filter(function (x) { return x.제조사 === m; }).map(function (x) { return x.k; }))); });
   }
   function 고르기_제조사(m) {
     상태.제조사 = m;
@@ -652,7 +659,7 @@
       }
       var b = 칩(품절글(묶음 ? x.짧은 : x.이름, 품절인가(x.k)), x.k === 상태.제품 && x.이름 === 표시이름(), function () { 고르기_제품(x.k, false, x.이름); });
       b.dataset.key = x.k; b.dataset.name = x.이름;
-      box.appendChild(b);
+      box.appendChild(할인칩(b, [x.k]));
     });
   }
   function 고르기_제품(k, 유지, 표시) {
@@ -691,7 +698,8 @@
         .then(function (r) { return r.json(); })
         .then(function (r) {
           if (!r || r.상태 !== 'ok') return;
-          r.제품.forEach(function (p) { if (Array.isArray(p.옵션)) 판매옵션[p.제품키] = p.옵션; });
+          r.제품.forEach(function (p) { if (Array.isArray(p.옵션)) 판매옵션[p.제품키] = p.옵션; if (p.할인) 할인표[p.제품키] = p.할인; });
+          if (D && 상태.분류 && Object.keys(할인표).length) 그리기_분류();
           if (D && 상태.제품) { 그리기_옵션(); 계산(); }
         }).catch(function () {});
     } catch (e) {}
