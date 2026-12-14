@@ -86,6 +86,9 @@
   .chip:hover{background:var(--strong)}
   .chip:active{transform:scale(.97)}
   .chip:disabled{opacity:.5; cursor:not-allowed; text-decoration:line-through; transform:none}
+  .sale{display:inline-block; background:#D92D20; color:#fff; font-size:12px; font-weight:700; line-height:1; padding:4px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; white-space:nowrap; text-decoration:none}
+  #bar .was{color:#BDBDBD}
+  .was{color:var(--muted); font-size:.82em; font-weight:400; text-decoration:line-through; margin-right:6px}
   .chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--yellow); font-weight:500}
   .chip:focus-visible,.field input:focus-visible,.qty button:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
   .sub{margin-top:18px; padding-top:16px; border-top:1px dashed var(--line)}
@@ -657,6 +660,14 @@ function 품절받기() {
       return 바뀜;
     }).catch(function () { return false; }).finally(function () { clearTimeout(시계); });
 }
+// ── 기간 할인 안내 (12/14 전무님) ── 판매가 창구가 주는 할인 {율, 끝}. 가격은 창구가 이미 할인해서 줌, 여기는 안내만
+function 할인중(h) { return !!h && h.율 > 0 && new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) <= String(h.끝); }
+function 할인글(h, 길게) { var d = String(h.끝).split('-'); return Math.round(h.율 * 100) + '% 할인' + (길게 ? ' · ' + (+d[1]) + '월 ' + (+d[2]) + '일까지' : ''); }
+function 할인딱지(h, 길게) { var s = document.createElement('span'); s.className = 'sale'; s.textContent = 할인글(h, 길게); return s; }
+// 칩에 붙일 할인: 그 칩의 제품이 모두 할인 중일 때만
+const 묶음할인 = l => l.length && l.every(p => 할인중(p.할인)) ? l[0].할인 : null;
+const 제품할인 = k => { const p = st.products.find(x => x.제품키 === k); return p && 할인중(p.할인) ? p.할인 : null; };
+const 할인칩 = (b, h) => { if(h) b.appendChild(할인딱지(h)); return b; };
 const 전부품절 = l => l.length > 0 && l.every(p => 품절인가(p.제품키));
 const 품절안내 = () => window.토스트 && 토스트('지금 품절이라 주문할 수 없는 제품이에요');
 function 품절새로(){
@@ -733,7 +744,7 @@ function renderMakers(){
   const box = $('makers'); box.innerHTML = '';
   if(!묶음) return;
   묶음.filter(m => st.products.some(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0])))
-    .forEach(m => box.appendChild(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]), 전부품절(st.products.filter(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0]))))));
+    .forEach(m => { const l = st.products.filter(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0])); box.appendChild(할인칩(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]), 전부품절(l)), 묶음할인(l))); });
 }
 function pickMaker(k){
   st.mk = k; renderMakers();
@@ -748,7 +759,7 @@ function renderModels(){
   const 본 = new Set(), 지금 = 형태짝(st.key);
   list.forEach(p => {
     const 짝 = 형태짝(p.제품키);
-    if(!짝){ box.appendChild(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키), 품절인가(p.제품키))); return; }
+    if(!짝){ box.appendChild(할인칩(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키), 품절인가(p.제품키)), 묶음할인([p]))); return; }
     if(본.has(짝.base)) return; 본.add(짝.base);
     const 이름 = modelShort(p).replace(/\s*(편개|양개)$/, '');
     box.appendChild(chip(이름, !!지금 && 지금.base === 짝.base, () => { if(지금 && 지금.base === 짝.base) return; st.형태 = null; pickModel(짝.base + '_' + 형태들(짝.base)[0]); }, 품절인가(p.제품키)));
@@ -950,6 +961,7 @@ const 상태문구 = {
   '입력 오류': '가로·세로·수량은 숫자로 넣어 주세요.',
 };
 
+const 정가줄 = r => r.정가 > r.판매가 ? `<s class="was">${won(r.정가)}</s>` : '';
 function render(){
   const p = st.products.find(x => x.제품키 === st.key);
   const r = st.result;
@@ -969,14 +981,14 @@ function render(){
     const d = r.단가계산치수;
     const grown = d && (d.가로 != st.w || d.세로 != st.h);
     body = `
-      <div class="price-row"><span>1개 판매가</span><strong>${won(r.판매가)}</strong></div>
+      <div class="price-row"><span>1개 판매가</span><strong>${정가줄(r)}${won(r.판매가)}</strong></div>
       <div class="price-row"><span>수량</span><strong>${r.수량}개</strong></div>
       <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
       ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
       ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}
       <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
-      <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
+      <div class="sub2">1개 ${정가줄(r)}${won(r.판매가)}${r.정가 > r.판매가 && r.할인 ? ' · ' + 할인글(r.할인, true) : ''}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
       <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
@@ -986,7 +998,7 @@ function render(){
   }
 
   $('summary').innerHTML = `
-    <p class="name">${p ? esc(분류보기(p.분류) + ' · ' + modelName(p)) : '제품 미선택'}</p>
+    <p class="name">${p ? esc(분류보기(p.분류) + ' · ' + modelName(p)) : '제품 미선택'}${p && 할인중(p.할인) ? `<span class="sale">${할인글(p.할인, true)}</span>` : ''}</p>
     <p class="size">${esc(sizeLine)}</p>
     <div class="${st.phase === 'loading' ? 'loading' : ''}">${body}</div>
     <p class="note">화면 가격은 참고용입니다. 주문 접수 때 다시 계산해 확정합니다.</p>`;
@@ -1156,7 +1168,7 @@ function renderCart(){
   st.cart.forEach((it, i) => {
     const li = document.createElement('li'); if(st.editIdx === i) li.className = 'editing';
     const 옵 = Object.values(it.옵션).concat(it.메모 ? [it.메모] : []).join(' · ');
-    li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}${품절인가(it.제품키) ? ' <b style="color:#D92D20">품절</b>' : ''}</p>
+    li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}${품절인가(it.제품키) ? ' <b style="color:#D92D20">품절</b>' : ''}${제품할인(it.제품키) ? `<span class="sale">${할인글(제품할인(it.제품키))}</span>` : ''}</p>
       <p class="d">${mm(it.가로)} × ${mm(it.세로)} mm${옵 ? ' · ' + esc(옵) : ''}</p>
       <div class="row2"><span class="cq"><button type="button" data-act="cq" data-d="-1" data-i="${i}" aria-label="수량 줄이기">−</button><b>${it.수량}</b><button type="button" data-act="cq" data-d="1" data-i="${i}" aria-label="수량 늘리기">+</button></span><span class="d">개</span>
       <button type="button" class="del edit" data-act="edit" data-i="${i}" style="margin-top:0">옵션 수정</button><button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
