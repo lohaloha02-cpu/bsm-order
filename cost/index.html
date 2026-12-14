@@ -20,6 +20,7 @@
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   @font-face{font-family:"GmarketSans"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansMedium.woff2") format("woff2"); font-weight:100 600; font-display:swap}
+  @font-face{font-family:"GmarketSansBrandLight"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansLight-brand.woff2?v=2") format("woff2"); font-weight:300; font-display:swap} /* 로고 옆 글자 전용(계산기·원가 글자만 담은 작은 파일) */
   @font-face{font-family:"GmarketSans"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansBold.woff2") format("woff2"); font-weight:700 900; font-display:swap}
   :root{
     --yellow:#FFD42F; --ink:#2B2B2B; --orange:#FC5230;
@@ -59,7 +60,7 @@
   .brand{display:inline-flex; line-height:0; background:#fff; border-radius:10px; padding:4px 6px; text-decoration:none}
   .brand img{height:28px; width:auto; display:block}
   .brand{align-items:center; gap:5px}
-  .brand .bname{font-size:20px; line-height:1; font-weight:500; letter-spacing:-.8px; color:#0C0C0C; transform:translateY(1px); white-space:nowrap}
+  .brand .bname{font-family:"GmarketSansBrandLight","GmarketSans",sans-serif; font-size:21px; line-height:1; font-weight:300; letter-spacing:-.5px; color:#0C0C0C; white-space:nowrap}
   .tag{font-size:13px; font-weight:700; background:var(--yellow); color:#111; padding:6px 10px; border-radius:999px; letter-spacing:-.2px}
   .head-right{margin-left:auto; display:flex; gap:8px; align-items:center}
   .seg{display:flex; background:var(--soft); border-radius:999px; padding:3px}
@@ -103,6 +104,7 @@
   .chip{font:inherit; font-size:14px; border:1.5px solid transparent; background:var(--soft); color:var(--text); padding:10px 15px; border-radius:999px; cursor:pointer; min-height:44px; transition:background .15s, transform .08s}
   .chip:hover{background:var(--strong)}
   .chip:active{transform:scale(.97)}
+  .sale{display:inline-block; background:#D92D20; color:#fff; font-size:12px; font-weight:700; line-height:1; padding:4px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; white-space:nowrap; text-decoration:none}
   .chip[aria-pressed="true"]{background:var(--chip-on-bg); border-color:var(--chip-on-bg); color:var(--chip-on-text); font-weight:500}
   .chip:focus-visible,.field input:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
   .sub{margin-top:16px; padding-top:16px; border-top:1px dashed var(--line)}
@@ -116,8 +118,16 @@
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
   /* 안전방범망 실측 그림 + ③~⑥ 칸 (문자주문 페이지와 같게) */
-  .guide{margin:0 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line)}
-  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
+  /* 안전방범망 실측 그림: 위에서 본 모습 → 밀거나 › 누르면 옆에서 본 모습 (처음 한 번 살짝 밀렸다 돌아옴) */
+  .guide{margin:0 0 6px; position:relative; padding:0; border:0; background:none}
+  .guide .gs{display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .guide .gs::-webkit-scrollbar{display:none}
+  .guide .gs img{flex:0 0 90%; width:90%; max-width:none; height:auto; margin:0; display:block; background:#fff; border:1px solid var(--line); border-radius:12px; scroll-snap-align:start}
+  .guide .gs img:last-child{scroll-snap-align:end}
+  .guide .ga{position:absolute; top:50%; transform:translateY(-50%); width:64px; height:64px; padding:0; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(17,17,17,.5); color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .guide .ga.next{right:4px} .guide .ga.prev{left:4px} .guide .ga[hidden]{display:none} .guide .ga svg{display:block; width:42px; height:42px; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round}
+  .guide.nudge .gs img{animation:gnudge 1s ease .3s 1}
+  @keyframes gnudge{0%,100%{transform:none} 45%{transform:translateX(-56px)}}
   .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
   .pair .opt{min-width:0}
   .pair .opt:nth-child(-n+2){margin-top:0}
@@ -216,7 +226,7 @@
     .field input{font-size:20px}
   }
   .icon-btn,.seg button{white-space:nowrap}
-  @media (max-width:520px){ header{padding:10px 12px; gap:8px} .seg button{padding:6px 9px} .tag{display:none} .icon-btn .txt{display:none} .icon-btn{padding:6px 10px; font-size:14px} .brand img{height:22px} .brand .bname{font-size:16px} .brand{padding:3px 4px; gap:4px} }
+  @media (max-width:520px){ header{padding:10px 12px; gap:8px} .seg button{padding:6px 9px} .tag{display:none} .icon-btn .txt{display:none} .icon-btn{padding:6px 10px; font-size:14px} .brand img{height:22px} .brand .bname{font-size:17px} .brand{padding:3px 4px; gap:4px} }
 
   /* 견적서 */
   .qbtn{font:inherit; font-size:14px; font-weight:700; border:0; background:var(--yellow); color:#1E1E1E; padding:8px 14px; border-radius:10px; cursor:pointer; margin-left:auto; white-space:nowrap}
@@ -502,6 +512,44 @@
   function 형태들(base) { return ['편개', '양개'].filter(function (f) { return D.제품.some(function (r) { return String(r[0]) === base + '_' + f; }); }); }
   function 표시이름() { var l = 표시들(상태.제품); return (상태.표시 && l.some(function (x) { return x.이름 === 상태.표시; })) ? 상태.표시 : l[0].이름; }
 
+  // ── 기간 할인 안내 (12/14 전무님) ── 판매가 창구가 주는 할인 {율, 끝}. 가격은 창구가 이미 할인해서 줌, 여기는 안내만
+  function 할인중(h) { return !!h && h.율 > 0 && new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) <= String(h.끝); }
+  function 할인글(h, 길게) { var d = String(h.끝).split('-'); return Math.round(h.율 * 100) + '% 할인' + (길게 ? ' · ' + (+d[1]) + '월 ' + (+d[2]) + '일까지' : ''); }
+  function 할인딱지(h, 길게) { var s = document.createElement('span'); s.className = 'sale'; s.textContent = 할인글(h, 길게); return s; }
+  var 할인표 = {};
+  function 할인칩(b, 키들) { if (키들.length && 키들.every(function (k) { return 할인중(할인표[k]); })) b.appendChild(할인딱지(할인표[키들[0]])); return b; }
+  // ── 홈페이지 품절 연동 (12/14 전무님) ── 홈페이지 계산기 관리자에서 품절을 켜고 끄면 여기도 따라감. 방사몰계산기·원가계산기 같은 코드.
+  // 아래 열쇠는 홈페이지 계산기가 모든 방문자에게 주는 공개용(anon, 읽기)이라 비밀이 아님. [제품키 앞부분, 홈페이지 제품 slug]
+  var 홈품절주소 = 'https://mxpxwwyisvfzsqrekxax.supabase.co/rest/v1/products?select=slug,is_sold_out';
+  var 홈품절열쇠 = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14cHh3d3lpc3ZmenNxcmVreGF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5OTI1NjksImV4cCI6MjA4OTU2ODU2OX0.a_xrLraj9RXXyEMwkaJ6JE5SvHKwo7SbHVFzVVMg0oc';
+  var 홈제품 = [
+    ['롤방충망_해피창', 'roll-screen'], ['롤방충망_아마존', 'roll-screen-amazon'], ['루버방충망_해피창', 'louver-screen'],
+    ['탈부착방충망_', 'detachable-screen'], ['틀제작_한화', 'frame-hanwha'], ['틀제작_AL·PVC', 'frame-only'],
+    ['접이식_다우_', 'dau-folding-door'], ['접이식_제일_', 'folding-door-screen'],
+    ['안전방범망_제일_', 'safety-crime-screen'], ['안전방범망_WATA_', 'safety-wata'], ['안전방범망_메쉬원_', 'safety-meshone'],
+    ['방범창_성호', 'grid-screen'], ['안전자바라_삼성테크', 'jabara-safety-samsungtech'],
+    ['자바라_집앤존_주름', 'jabara-zipnzone'], ['자바라_집앤존_슈퍼Z', 'super-z-screen'], ['자바라_신우건업_', 'jabara-screen']
+  ];
+  var 홈품절 = [];
+  try { 홈품절 = JSON.parse(localStorage.getItem('bsm_soldout')) || []; } catch (e) {}
+  function 품절인가(k) { return 홈제품.some(function (x) { return String(k || '').indexOf(x[0]) === 0 && 홈품절.indexOf(x[1]) >= 0; }); }
+  // 바뀌었으면 true. 못 읽으면 마지막으로 읽은 값을 그대로 씀
+  function 품절받기() {
+    var 끊기 = new AbortController(), 시계 = setTimeout(function () { 끊기.abort(); }, 5000);
+    return fetch(홈품절주소, { headers: { apikey: 홈품절열쇠 }, cache: 'no-store', signal: 끊기.signal })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (l) {
+        if (!Array.isArray(l) || !l.length) return false;
+        var 새 = l.filter(function (x) { return x.is_sold_out; }).map(function (x) { return x.slug; }).sort();
+        var 바뀜 = JSON.stringify(새) !== JSON.stringify(홈품절);
+        홈품절 = 새;
+        try { localStorage.setItem('bsm_soldout', JSON.stringify(새)); } catch (e) {}
+        return 바뀜;
+      }).catch(function () { return false; }).finally(function () { clearTimeout(시계); });
+  }
+  function 품절글(글, 품절) { return 품절 ? 글 + ' · 품절' : 글; }   // 원가계산기는 원가를 봐야 하니 표시만 하고 막지 않음
+  function 품절새로() { 품절받기().then(function (바뀜) { if (바뀜 && D) 그리기_분류(); }); }
+
   // ── 로그인 ──
   var 창구 = "https://script.google.com/macros/s/AKfycbz8BAEwxbHoXoKg_iMRDZ-HoSI-8jOSqu3aGAd6aHbr8Y8mlX3jqWavjJ5NODx6TtDSNw/exec", 키 = "207050522067-vbke9ga53pjurroe78a32onqb4jvui8f.apps.googleusercontent.com";
   var 표 = null, 표끝 = 0, 계산있음 = false, 로그인준비 = false;
@@ -586,7 +634,7 @@
   function 그리기_제조사() {
     var 목록 = 제조사들(), box = $('makers'); box.innerHTML = '';
     $('makerWrap').hidden = !목록.length;
-    목록.forEach(function (m) { var b = 칩(m, m === 상태.제조사, function () { 고르기_제조사(m); }); b.dataset.mk = m; box.appendChild(b); });
+    목록.forEach(function (m) { var 전부 = 분류칩들().filter(function (x) { return x.제조사 === m; }).every(function (x) { return 품절인가(x.k); }); var b = 칩(품절글(m, 전부), m === 상태.제조사, function () { 고르기_제조사(m); }); b.dataset.mk = m; box.appendChild(할인칩(b, 분류칩들().filter(function (x) { return x.제조사 === m; }).map(function (x) { return x.k; }))); });
   }
   function 고르기_제조사(m) {
     상태.제조사 = m;
@@ -606,12 +654,12 @@
       if (짝) {
         if (본[짝.base]) return; 본[짝.base] = true;
         var 첫키 = 짝.base + '_' + 형태들(짝.base)[0];
-        var c = 칩((묶음 ? x.짧은 : x.이름).replace(/\s*(편개|양개)$/, ''), !!지금짝 && 지금짝.base === 짝.base, function () { var 지금 = 형태짝(상태.제품); if (지금 && 지금.base === 짝.base) return; 고르기_제품(첫키, false, 표시들(첫키)[0].이름); });
+        var c = 칩(품절글((묶음 ? x.짧은 : x.이름).replace(/\s*(편개|양개)$/, ''), 품절인가(x.k)), !!지금짝 && 지금짝.base === 짝.base, function () { var 지금 = 형태짝(상태.제품); if (지금 && 지금.base === 짝.base) return; 고르기_제품(첫키, false, 표시들(첫키)[0].이름); });
         c.dataset.base = 짝.base; box.appendChild(c); return;
       }
-      var b = 칩(묶음 ? x.짧은 : x.이름, x.k === 상태.제품 && x.이름 === 표시이름(), function () { 고르기_제품(x.k, false, x.이름); });
+      var b = 칩(품절글(묶음 ? x.짧은 : x.이름, 품절인가(x.k)), x.k === 상태.제품 && x.이름 === 표시이름(), function () { 고르기_제품(x.k, false, x.이름); });
       b.dataset.key = x.k; b.dataset.name = x.이름;
-      box.appendChild(b);
+      box.appendChild(할인칩(b, [x.k]));
     });
   }
   function 고르기_제품(k, 유지, 표시) {
@@ -650,12 +698,15 @@
         .then(function (r) { return r.json(); })
         .then(function (r) {
           if (!r || r.상태 !== 'ok') return;
-          r.제품.forEach(function (p) { if (Array.isArray(p.옵션)) 판매옵션[p.제품키] = p.옵션; });
+          r.제품.forEach(function (p) { if (Array.isArray(p.옵션)) 판매옵션[p.제품키] = p.옵션; if (p.할인) 할인표[p.제품키] = p.할인; });
+          if (D && 상태.분류 && Object.keys(할인표).length) 그리기_분류();
           if (D && 상태.제품) { 그리기_옵션(); 계산(); }
         }).catch(function () {});
     } catch (e) {}
   }
   판매옵션받기();
+  품절새로();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) 품절새로(); });
   function 옵션항목(k) {
     var c = 옵션목록(k), list = 판매옵션[k], 항목 = [];
     if (list) {
@@ -696,6 +747,28 @@
     if (mm) { var u = document.createElement('span'); u.className = 'unit'; u.textContent = 'mm'; f.appendChild(u); }
     w.appendChild(l); w.appendChild(f); (줄 || $('opts')).appendChild(w);
   }
+  // 안전방범망 실측 그림 (방사몰계산기·원가계산기 같은 코드). 옵션 다시 그려도 보던 쪽 유지, 살짝 밀기는 처음 한 번만
+  function 실측그림() {
+    var g = document.createElement('figure'); g.className = 'guide';
+    g.innerHTML = '<div class="gs"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-top.png" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 가운데~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
+      + '<button type="button" class="ga prev" aria-label="위에서 본 모습 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg></button><button type="button" class="ga next" aria-label="옆에서 본 모습 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4l8 8-8 8"/></svg></button>';
+    var s = g.querySelector('.gs'), p = g.querySelector('.ga.prev'), n = g.querySelector('.ga.next');
+    function 표시() { var e = s.scrollLeft > s.clientWidth / 3; p.hidden = !e; n.hidden = e; 실측그림.쪽 = e ? 1 : 0; }
+    s.addEventListener('scroll', 표시, { passive: true }); s.addEventListener('scrollend', 표시);
+    n.onclick = function () { 실측그림.쪽 = 1; p.hidden = false; n.hidden = true; s.scrollTo({ left: s.scrollWidth, behavior: 'smooth' }); };
+    p.onclick = function () { 실측그림.쪽 = 0; p.hidden = true; n.hidden = false; s.scrollTo({ left: 0, behavior: 'smooth' }); };
+    if (실측그림.쪽) {
+      p.hidden = false; n.hidden = true;
+      setTimeout(function () { s.style.scrollBehavior = 'auto'; s.scrollLeft = s.scrollWidth; s.style.scrollBehavior = ''; }, 0);
+    } else if (!실측그림.밀어봄) {
+      var 밀기 = function () { if (실측그림.밀어봄) return; 실측그림.밀어봄 = true; g.classList.add('nudge'); };
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); 밀기(); } }, { threshold: 0.6 });
+        io.observe(g);
+      } else 밀기();
+    }
+    return g;
+  }
   function 그리기_옵션() {
     var o = 옵션항목(상태.제품), box = $('opts'); box.innerHTML = '';
     var 짝 = 형태짝(상태.제품);
@@ -712,8 +785,7 @@
     // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 칸(한 줄에 2개) → 나머지 옵션 (방사몰계산기와 같은 순서)
     var 줄 = null, 도면 = 실측대상(상태.제품);
     if (도면) {
-      var g = document.createElement('figure'); g.className = 'guide';
-      g.innerHTML = '<a href="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 이상이어야 설치)"></a>';
+      var g = 실측그림();
       box.appendChild(g);
       줄 = document.createElement('div'); 줄.className = 'pair'; box.appendChild(줄);
     }

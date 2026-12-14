@@ -23,6 +23,7 @@
 <link rel="preload" href="fonts/GmarketSansBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face{font-family:"GmarketSans"; src:url("fonts/GmarketSansMedium.woff2") format("woff2"); font-weight:100 600; font-display:swap}
+  @font-face{font-family:"GmarketSansBrandLight"; src:url("fonts/GmarketSansLight-brand.woff2?v=2") format("woff2"); font-weight:300; font-display:swap} /* 로고 옆 글자 전용(계산기·원가 글자만 담은 작은 파일) */
   @font-face{font-family:"GmarketSans"; src:url("fonts/GmarketSansBold.woff2") format("woff2"); font-weight:700 900; font-display:swap}
   :root{
     --yellow:#FFD42F; --black:#0C0C0C; --orange:#FC5230; --ink:#2B2B2B;
@@ -45,8 +46,8 @@
   }
   .brand{display:flex; align-items:center; gap:5px; line-height:0; text-decoration:none; color:var(--black)}
   .brand img{height:30px; width:auto; display:block}
-  .brand span{font-size:21px; line-height:1; font-weight:500; letter-spacing:-.8px; transform:translateY(1px)}
-  @media (min-width:900px){ .brand img{height:34px} .brand span{font-size:24px} }
+  .brand span{font-family:"GmarketSansBrandLight","GmarketSans",sans-serif; font-size:23px; line-height:1; font-weight:300; letter-spacing:-.5px;} /* 그림 높이 × 0.76, 세로 가운데 */
+  @media (min-width:900px){ .brand img{height:34px} .brand span{font-size:26px} }
   section.card{scroll-margin-top:64px}
   section.card.reveal{animation:rise .38s cubic-bezier(.2,.8,.2,1)}
   @keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
@@ -84,6 +85,10 @@
   }
   .chip:hover{background:var(--strong)}
   .chip:active{transform:scale(.97)}
+  .chip:disabled{opacity:.5; cursor:not-allowed; text-decoration:line-through; transform:none}
+  .sale{display:inline-block; background:#D92D20; color:#fff; font-size:12px; font-weight:700; line-height:1; padding:4px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; white-space:nowrap; text-decoration:none}
+  #bar .was{color:#BDBDBD}
+  .was{color:var(--muted); font-size:.82em; font-weight:400; text-decoration:line-through; margin-right:6px}
   .chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--yellow); font-weight:500}
   .chip:focus-visible,.field input:focus-visible,.qty button:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
   .sub{margin-top:18px; padding-top:16px; border-top:1px dashed var(--line)}
@@ -105,9 +110,16 @@
   .opt{margin-top:18px}
   .opt:first-child{margin-top:0}
   .opt .label .need{color:#E5383B; font-weight:700}
-  .guide{margin:4px 0 6px; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line, #e5e5e5)}
-  .guide img{display:block; width:100%; max-width:520px; height:auto; margin:0 auto}
-  .guide p{margin:8px 2px 0; font-size:13px; color:#555; line-height:1.5}
+  /* 안전방범망 실측 그림: 위에서 본 모습 → 밀거나 › 누르면 옆에서 본 모습 (처음 한 번 살짝 밀렸다 돌아옴) */
+  .guide{margin:0 0 6px; position:relative; padding:0; border:0; background:none}
+  .guide .gs{display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .guide .gs::-webkit-scrollbar{display:none}
+  .guide .gs img{flex:0 0 90%; width:90%; max-width:none; height:auto; margin:0; display:block; background:#fff; border:1px solid var(--line, #e5e5e5); border-radius:12px; scroll-snap-align:start}
+  .guide .gs img:last-child{scroll-snap-align:end}
+  .guide .ga{position:absolute; top:50%; transform:translateY(-50%); width:64px; height:64px; padding:0; border:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(17,17,17,.5); color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .guide .ga.next{right:4px} .guide .ga.prev{left:4px} .guide .ga[hidden]{display:none} .guide .ga svg{display:block; width:42px; height:42px; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round}
+  .guide.nudge .gs img{animation:gnudge 1s ease .3s 1}
+  @keyframes gnudge{0%,100%{transform:none} 45%{transform:translateX(-56px)}}
   .pair{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:end; margin-top:14px}
   .pair .opt{min-width:0}
   .pair .opt:nth-child(-n+2){margin-top:0}
@@ -619,6 +631,54 @@ const 형태짝 = k => { const m = /^(.*)_(편개|양개)$/.exec(k || ''); retur
 const 형태들 = base => ['편개','양개'].filter(f => st.products.some(p => p.제품키 === base + '_' + f));
 const modelName = p => 제조사이름(p) ? 제조사이름(p) + ' · ' + 지금표시(p).short : 지금표시(p).short;
 
+// ── 홈페이지 품절 연동 (12/14 전무님) ── 홈페이지 계산기 관리자에서 품절을 켜고 끄면 여기도 따라감. 방사몰계산기·원가계산기 같은 코드.
+// 아래 열쇠는 홈페이지 계산기가 모든 방문자에게 주는 공개용(anon, 읽기)이라 비밀이 아님. [제품키 앞부분, 홈페이지 제품 slug]
+var 홈품절주소 = 'https://mxpxwwyisvfzsqrekxax.supabase.co/rest/v1/products?select=slug,is_sold_out';
+var 홈품절열쇠 = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14cHh3d3lpc3ZmenNxcmVreGF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5OTI1NjksImV4cCI6MjA4OTU2ODU2OX0.a_xrLraj9RXXyEMwkaJ6JE5SvHKwo7SbHVFzVVMg0oc';
+var 홈제품 = [
+  ['롤방충망_해피창', 'roll-screen'], ['롤방충망_아마존', 'roll-screen-amazon'], ['루버방충망_해피창', 'louver-screen'],
+  ['탈부착방충망_', 'detachable-screen'], ['틀제작_한화', 'frame-hanwha'], ['틀제작_AL·PVC', 'frame-only'],
+  ['접이식_다우_', 'dau-folding-door'], ['접이식_제일_', 'folding-door-screen'],
+  ['안전방범망_제일_', 'safety-crime-screen'], ['안전방범망_WATA_', 'safety-wata'], ['안전방범망_메쉬원_', 'safety-meshone'],
+  ['방범창_성호', 'grid-screen'], ['안전자바라_삼성테크', 'jabara-safety-samsungtech'],
+  ['자바라_집앤존_주름', 'jabara-zipnzone'], ['자바라_집앤존_슈퍼Z', 'super-z-screen'], ['자바라_신우건업_', 'jabara-screen']
+];
+var 홈품절 = [];
+try { 홈품절 = JSON.parse(localStorage.getItem('bsm_soldout')) || []; } catch (e) {}
+function 품절인가(k) { return 홈제품.some(function (x) { return String(k || '').indexOf(x[0]) === 0 && 홈품절.indexOf(x[1]) >= 0; }); }
+// 바뀌었으면 true. 못 읽으면 마지막으로 읽은 값을 그대로 씀
+function 품절받기() {
+  var 끊기 = new AbortController(), 시계 = setTimeout(function () { 끊기.abort(); }, 5000);
+  return fetch(홈품절주소, { headers: { apikey: 홈품절열쇠 }, cache: 'no-store', signal: 끊기.signal })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (l) {
+      if (!Array.isArray(l) || !l.length) return false;
+      var 새 = l.filter(function (x) { return x.is_sold_out; }).map(function (x) { return x.slug; }).sort();
+      var 바뀜 = JSON.stringify(새) !== JSON.stringify(홈품절);
+      홈품절 = 새;
+      try { localStorage.setItem('bsm_soldout', JSON.stringify(새)); } catch (e) {}
+      return 바뀜;
+    }).catch(function () { return false; }).finally(function () { clearTimeout(시계); });
+}
+// ── 기간 할인 안내 (12/14 전무님) ── 판매가 창구가 주는 할인 {율, 끝}. 가격은 창구가 이미 할인해서 줌, 여기는 안내만
+function 할인중(h) { return !!h && h.율 > 0 && new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) <= String(h.끝); }
+function 할인글(h, 길게) { var d = String(h.끝).split('-'); return Math.round(h.율 * 100) + '% 할인' + (길게 ? ' · ' + (+d[1]) + '월 ' + (+d[2]) + '일까지' : ''); }
+function 할인딱지(h, 길게) { var s = document.createElement('span'); s.className = 'sale'; s.textContent = 할인글(h, 길게); return s; }
+// 칩에 붙일 할인: 그 칩의 제품이 모두 할인 중일 때만
+const 묶음할인 = l => l.length && l.every(p => 할인중(p.할인)) ? l[0].할인 : null;
+const 제품할인 = k => { const p = st.products.find(x => x.제품키 === k); return p && 할인중(p.할인) ? p.할인 : null; };
+const 할인칩 = (b, h) => { if(h) b.appendChild(할인딱지(h)); return b; };
+const 전부품절 = l => l.length > 0 && l.every(p => 품절인가(p.제품키));
+const 품절안내 = () => window.토스트 && 토스트('지금 품절이라 주문할 수 없는 제품이에요');
+function 품절새로(){
+  return 품절받기().then(바뀜 => {
+    if(!바뀜 || !st.products.length) return;
+    if(st.key && 품절인가(st.key)){ st.key = null; st.optDefs = []; st.opt = {}; st.same = false; st.형태 = null; st.editIdx = null; renderOpts(); schedule(); 품절안내(); }
+    renderCats(); if(st.cat){ renderMakers(); renderModels(); }
+    renderCart();
+  });
+}
+
 // ── 1. 제품 ──
 // 빠르게: 제품 목록·옵션은 가격이 아니라 보관해 두고 먼저 보여 줌 (가격은 항상 창구가 새로 계산)
 const 보관 = {
@@ -650,9 +710,9 @@ async function loadProducts(){
     if(!st.products.length) $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
   }
 }
-function chip(text, pressed, onClick){
+function chip(text, pressed, onClick, 품절){
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'chip'; b.textContent = text;
+  b.type = 'button'; b.className = 'chip'; b.textContent = 품절 ? text + ' · 품절' : text; b.disabled = !!품절;
   b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   b.addEventListener('click', onClick);
   return b;
@@ -660,7 +720,7 @@ function chip(text, pressed, onClick){
 function renderCats(){
   const cats = [...new Set(st.products.map(p => p.분류))];
   const box = $('cats'); box.innerHTML = '';
-  cats.forEach(c => box.appendChild(chip(분류보기(c), c === st.cat, () => pickCat(c))));
+  cats.forEach(c => box.appendChild(chip(분류보기(c), c === st.cat, () => pickCat(c), 전부품절(st.products.filter(p => p.분류 === c)))));
 }
 function 고를모델(){
   const list = st.products.filter(p => p.분류 === st.cat);
@@ -684,7 +744,7 @@ function renderMakers(){
   const box = $('makers'); box.innerHTML = '';
   if(!묶음) return;
   묶음.filter(m => st.products.some(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0])))
-    .forEach(m => box.appendChild(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]))));
+    .forEach(m => { const l = st.products.filter(p => p.분류 === st.cat && 표시들(p).some(x => x.mk === m[0])); box.appendChild(할인칩(chip(m[1], m[0] === st.mk, () => pickMaker(m[0]), 전부품절(l)), 묶음할인(l))); });
 }
 function pickMaker(k){
   st.mk = k; renderMakers();
@@ -699,13 +759,14 @@ function renderModels(){
   const 본 = new Set(), 지금 = 형태짝(st.key);
   list.forEach(p => {
     const 짝 = 형태짝(p.제품키);
-    if(!짝){ box.appendChild(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키))); return; }
+    if(!짝){ box.appendChild(할인칩(chip(modelShort(p), p.제품키 === st.key, () => pickModel(p.제품키), 품절인가(p.제품키)), 묶음할인([p]))); return; }
     if(본.has(짝.base)) return; 본.add(짝.base);
     const 이름 = modelShort(p).replace(/\s*(편개|양개)$/, '');
-    box.appendChild(chip(이름, !!지금 && 지금.base === 짝.base, () => { if(지금 && 지금.base === 짝.base) return; st.형태 = null; pickModel(짝.base + '_' + 형태들(짝.base)[0]); }));
+    box.appendChild(chip(이름, !!지금 && 지금.base === 짝.base, () => { if(지금 && 지금.base === 짝.base) return; st.형태 = null; pickModel(짝.base + '_' + 형태들(짝.base)[0]); }, 품절인가(p.제품키)));
   });
 }
 async function pickModel(key, 이전){
+  if(품절인가(key)){ 품절안내(); return; }
   st.key = key; renderModels();
   st.opt = {}; st.optDefs = []; st.same = false;
   $('opts').innerHTML = '<p class="empty">옵션을 불러오는 중…</p>';
@@ -734,6 +795,28 @@ const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 
 // 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
 function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
 function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
+  // 안전방범망 실측 그림 (방사몰계산기·원가계산기 같은 코드). 옵션 다시 그려도 보던 쪽 유지, 살짝 밀기는 처음 한 번만
+  function 실측그림() {
+    var g = document.createElement('figure'); g.className = 'guide';
+    g.innerHTML = '<div class="gs"><img src="guide/safety-top.png" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 가운데~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
+      + '<button type="button" class="ga prev" aria-label="위에서 본 모습 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg></button><button type="button" class="ga next" aria-label="옆에서 본 모습 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4l8 8-8 8"/></svg></button>';
+    var s = g.querySelector('.gs'), p = g.querySelector('.ga.prev'), n = g.querySelector('.ga.next');
+    function 표시() { var e = s.scrollLeft > s.clientWidth / 3; p.hidden = !e; n.hidden = e; 실측그림.쪽 = e ? 1 : 0; }
+    s.addEventListener('scroll', 표시, { passive: true }); s.addEventListener('scrollend', 표시);
+    n.onclick = function () { 실측그림.쪽 = 1; p.hidden = false; n.hidden = true; s.scrollTo({ left: s.scrollWidth, behavior: 'smooth' }); };
+    p.onclick = function () { 실측그림.쪽 = 0; p.hidden = true; n.hidden = false; s.scrollTo({ left: 0, behavior: 'smooth' }); };
+    if (실측그림.쪽) {
+      p.hidden = false; n.hidden = true;
+      setTimeout(function () { s.style.scrollBehavior = 'auto'; s.scrollLeft = s.scrollWidth; s.style.scrollBehavior = ''; }, 0);
+    } else if (!실측그림.밀어봄) {
+      var 밀기 = function () { if (실측그림.밀어봄) return; 실측그림.밀어봄 = true; g.classList.add('nudge'); };
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); 밀기(); } }, { threshold: 0.6 });
+        io.observe(g);
+      } else 밀기();
+    }
+    return g;
+  }
 function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
@@ -756,8 +839,7 @@ function renderOpts(){
   const 도면먼저 = /^안전방범망_/.test(st.key);
   let 치수줄 = null;
   if(도면먼저){
-    const g = document.createElement('figure'); g.className = 'guide';
-    g.innerHTML = '<a href="guide/safety-measure.png" target="_blank" rel="noopener" title="크게 보기"><img src="guide/safety-measure.png" width="720" height="512" loading="lazy" alt="안전방범망 실측 가이드: 가로·세로는 입력 완료. 3 좌우깊이(옆 레일 깊이), 4 상하깊이(위 레일 깊이), 5 두께(레일 두께), 6 간격(레일 가운데부터 바깥창까지, 10mm 넘어야 설치)"></a>';
+    const g = 실측그림();
     box.appendChild(g);
     if(st.optDefs.some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
   }
@@ -879,6 +961,7 @@ const 상태문구 = {
   '입력 오류': '가로·세로·수량은 숫자로 넣어 주세요.',
 };
 
+const 정가줄 = r => r.정가 > r.판매가 ? `<s class="was">${won(r.정가)}</s>` : '';
 function render(){
   const p = st.products.find(x => x.제품키 === st.key);
   const r = st.result;
@@ -898,14 +981,14 @@ function render(){
     const d = r.단가계산치수;
     const grown = d && (d.가로 != st.w || d.세로 != st.h);
     body = `
-      <div class="price-row"><span>1개 판매가</span><strong>${won(r.판매가)}</strong></div>
+      <div class="price-row"><span>1개 판매가</span><strong>${정가줄(r)}${won(r.판매가)}</strong></div>
       <div class="price-row"><span>수량</span><strong>${r.수량}개</strong></div>
       <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
       ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
       ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}
       <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
-      <div class="sub2">1개 ${won(r.판매가)}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
+      <div class="sub2">1개 ${정가줄(r)}${won(r.판매가)}${r.정가 > r.판매가 && r.할인 ? ' · ' + 할인글(r.할인, true) : ''}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
       <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
@@ -915,14 +998,14 @@ function render(){
   }
 
   $('summary').innerHTML = `
-    <p class="name">${p ? esc(분류보기(p.분류) + ' · ' + modelName(p)) : '제품 미선택'}</p>
+    <p class="name">${p ? esc(분류보기(p.분류) + ' · ' + modelName(p)) : '제품 미선택'}${p && 할인중(p.할인) ? `<span class="sale">${할인글(p.할인, true)}</span>` : ''}</p>
     <p class="size">${esc(sizeLine)}</p>
     <div class="${st.phase === 'loading' ? 'loading' : ''}">${body}</div>
     <p class="note">화면 가격은 참고용입니다. 주문 접수 때 다시 계산해 확정합니다.</p>`;
   // 담은 게 있고 지금 계산 중인 품목이 없으면, 아래 막대는 주문 목록 합계를 보여 줌
   if(st.cart.length && st.phase !== 'done' && st.phase !== 'loading'){
     const tot = st.cart.reduce((s, it) => s + it.금액, 0);
-    bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개</span><span class="amt">${won(tot)}</span></div>
+    bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개 · 부가세 별도</span><span class="amt">${won(tot)}</span></div>
       ${회원화면 && !st.shipOpen ? '<button type="button" class="btn add" data-act="goquote">견적서 만들기</button>' : '<button type="button" class="btn add" data-act="goship">배송지 입력</button>'}`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
@@ -1067,6 +1150,7 @@ $('ds-gu').addEventListener('change', () => {
 async function 담은품목고치기(i){
   const it = st.cart[i]; if(!it) return;
   const p = st.products.find(x => x.제품키 === it.제품키); if(!p) return;
+  if(품절인가(it.제품키)){ 품절안내(); return; }
   st.editIdx = i;
   st.cat = p.분류; renderCats();
   st.mk = 제조사묶음[st.cat] ? ((표시들(p)[0] || {}).mk || null) : null; renderMakers();
@@ -1084,7 +1168,7 @@ function renderCart(){
   st.cart.forEach((it, i) => {
     const li = document.createElement('li'); if(st.editIdx === i) li.className = 'editing';
     const 옵 = Object.values(it.옵션).concat(it.메모 ? [it.메모] : []).join(' · ');
-    li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}</p>
+    li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}${품절인가(it.제품키) ? ' <b style="color:#D92D20">품절</b>' : ''}${제품할인(it.제품키) ? `<span class="sale">${할인글(제품할인(it.제품키))}</span>` : ''}</p>
       <p class="d">${mm(it.가로)} × ${mm(it.세로)} mm${옵 ? ' · ' + esc(옵) : ''}</p>
       <div class="row2"><span class="cq"><button type="button" data-act="cq" data-d="-1" data-i="${i}" aria-label="수량 줄이기">−</button><b>${it.수량}</b><button type="button" data-act="cq" data-d="1" data-i="${i}" aria-label="수량 늘리기">+</button></span><span class="d">개</span>
       <button type="button" class="del edit" data-act="edit" data-i="${i}" style="margin-top:0">옵션 수정</button><button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
@@ -1119,6 +1203,9 @@ $('ship-form').addEventListener('submit', async e => {
   if(st.tax === '발행' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('s-mail'))){ err.textContent = '세금계산서를 받을 이메일 주소를 넣어 주세요.'; $('s-mail').focus(); return; }
   st.sending = true; $('send-btn').disabled = true; $('send-btn').textContent = '보내는 중…';
   try{
+    await 품절새로();   // 보내기 직전에 홈페이지 품절을 한 번 더 확인
+    const 품절번호 = st.cart.map((it, i) => 품절인가(it.제품키) ? (i + 1) + '번' : '').filter(Boolean);
+    if(품절번호.length){ err.textContent = '주문 목록의 ' + 품절번호.join(', ') + ' 제품이 품절됐습니다. 빼고 다시 보내 주세요.'; return; }
     const r = await 접수({요청:'주문', 받는분:v('s-name'), 받는분연락처:v('s-tel'), 배송지:v('s-addr'), 입금자명:v('s-payer'), 현장명:v('s-site'), 요청사항:v('s-memo'), 계산서:st.tax, 이메일: st.tax === '발행' ? v('s-mail') : '',
       품목: st.cart.map(it => ({제품키:it.제품키, 가로:it.가로, 세로:it.세로, 옵션:it.옵션, 수량:it.수량, 메모:it.메모}))});
     if(r.상태 === 'ok') return showDone(r);
@@ -1143,7 +1230,7 @@ function showDone(r){
   d.innerHTML = `<p class="step" style="justify-content:center"><b>✓</b>접수됐습니다</p>
     <span class="no">${esc(r.접수번호)}</span>
     <h3>입금하실 금액 ${won(r.입금액 != null ? r.입금액 : r.합계)}</h3>
-    <p>세금계산서 ${esc(r.계산서 || '')}${r.계산서 === '미발행' ? ` · 판매가 ${won(r.합계)}에서 부가세 뺀 금액` : ''}</p>
+    <p>세금계산서 ${esc(r.계산서 || '')}${r.계산서 === '발행' ? ` · 판매가 ${won(r.합계)} + 부가세 10%` : ' · 부가세 없이 판매가 그대로'}</p>
     ${r.입금계좌 ? `<div class="acct" style="text-align:left">입금하실 곳<b>${esc(r.입금계좌)}</b>${복사버튼(r.입금계좌)}</div>` : ''}
     <p>입금이 확인되면 제작에 들어갑니다. 접수번호를 문자로 알려 주시면 빨리 찾을 수 있어요.</p>
     <button type="button" class="btn wide" onclick="location.reload()">새 주문 하기</button>`;
@@ -1263,8 +1350,8 @@ function 확인반영(r){
   if(b.이메일 && !$('s-mail').value) $('s-mail').value = b.이메일;
   renderTax();
 }
-// 세금계산서: 발행 = 판매가 그대로, 미발행 = 부가세 뺀 금액 (접수 창구도 같은 식으로 다시 계산)
-function 입금액(합계){ return st.tax === '미발행' ? Math.round(합계 / 1.1) : 합계; }
+// 세금계산서: 판매가는 부가세 별도 (12/11 전무님, 홈페이지와 같음). 발행 = 판매가 + 부가세 10%, 미발행 = 판매가 그대로 (접수 창구도 같은 식으로 다시 계산)
+function 입금액(합계){ return st.tax === '발행' ? Math.round(합계 * 1.1) : 합계; }
 function renderTax(){
   const box = $('tax'); box.innerHTML = '';
   ['발행','미발행'].forEach(t => box.appendChild(chip(t, st.tax === t, () => { st.tax = t; renderTax(); })));
@@ -1275,7 +1362,7 @@ function renderTax(){
   const 계좌 = st.accts[st.tax];
   a.hidden = false;
   a.innerHTML = `입금하실 금액<b>${won(입금액(tot))}</b>` +
-    (st.tax === '미발행' ? `<span class="hint">판매가 ${won(tot)}에서 부가세를 뺀 금액</span>` : '') +
+    (st.tax === '발행' ? `<span class="hint">판매가 ${won(tot)} + 부가세 ${won(입금액(tot) - tot)}</span>` : `<span class="hint">부가세 없이 판매가 그대로</span>`) +
     (계좌 ? `<span style="display:block;margin-top:10px">입금하실 곳</span><b>${esc(계좌)}</b>${복사버튼(계좌)}` : '');
 }
 // 계좌번호 복사: 은행 앱에 붙여 넣기 좋게 숫자·하이픈만 복사
@@ -1416,8 +1503,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   };
 
   // ── 내 고객 견적서 ──
-  // 방사몰 금액(부가세 포함) → 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도)
-  const 매입단가 = it => it.금액 / it.수량 / 1.1;
+  // 방사몰 금액(부가세 별도, 12/11) = 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도)
+  const 매입단가 = it => it.금액 / it.수량;
   // 판매가 설정: 'margin' = 마진율 적용(품목마다 단가 자동), 'price' = 판매가 적용(품목마다 직접 입력)
   let 견방식 = 보관.get('q_mode') === 'price' ? 'price' : 'margin';
   const 직접방식 = () => 견방식 === 'price';
@@ -1688,6 +1775,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 })();
 
 startGate();
+품절새로();
+document.addEventListener('visibilitychange', () => { if(!document.hidden) 품절새로(); });
 if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
 </script>
 <div class="addr-layer" id="addrLayer" hidden><div class="addr-box" role="dialog" aria-label="주소 검색">
