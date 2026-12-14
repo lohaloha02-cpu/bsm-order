@@ -20,6 +20,7 @@
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   @font-face{font-family:"GmarketSans"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansMedium.woff2") format("woff2"); font-weight:100 600; font-display:swap}
+  @font-face{font-family:"GmarketSansBrandLight"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansLight-brand.woff2") format("woff2"); font-weight:300; font-display:swap} /* 로고 옆 글자 전용(계산기·원가 글자만 담은 작은 파일) */
   @font-face{font-family:"GmarketSans"; src:url("https://lohaloha02-cpu.github.io/bsm-order/fonts/GmarketSansBold.woff2") format("woff2"); font-weight:700 900; font-display:swap}
   :root{
     --yellow:#FFD42F; --ink:#2B2B2B; --orange:#FC5230;
@@ -59,7 +60,7 @@
   .brand{display:inline-flex; line-height:0; background:#fff; border-radius:10px; padding:4px 6px; text-decoration:none}
   .brand img{height:28px; width:auto; display:block}
   .brand{align-items:center; gap:5px}
-  .brand .bname{font-size:24.6px; line-height:1; font-weight:700; letter-spacing:-.5px; color:#0C0C0C; transform:translateY(1px); white-space:nowrap}
+  .brand .bname{font-family:"GmarketSansBrandLight","GmarketSans",sans-serif; font-size:24.6px; line-height:1; font-weight:300; letter-spacing:-.5px; color:#0C0C0C; transform:translateY(1px); white-space:nowrap}
   .tag{font-size:13px; font-weight:700; background:var(--yellow); color:#111; padding:6px 10px; border-radius:999px; letter-spacing:-.2px}
   .head-right{margin-left:auto; display:flex; gap:8px; align-items:center}
   .seg{display:flex; background:var(--soft); border-radius:999px; padding:3px}
