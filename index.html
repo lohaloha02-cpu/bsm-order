@@ -950,7 +950,7 @@ function render(){
   // 담은 게 있고 지금 계산 중인 품목이 없으면, 아래 막대는 주문 목록 합계를 보여 줌
   if(st.cart.length && st.phase !== 'done' && st.phase !== 'loading'){
     const tot = st.cart.reduce((s, it) => s + it.금액, 0);
-    bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개</span><span class="amt">${won(tot)}</span></div>
+    bar = `<div class="top"><span class="lbl">주문 목록 ${st.cart.length}개 · 부가세 별도</span><span class="amt">${won(tot)}</span></div>
       ${회원화면 && !st.shipOpen ? '<button type="button" class="btn add" data-act="goquote">견적서 만들기</button>' : '<button type="button" class="btn add" data-act="goship">배송지 입력</button>'}`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
@@ -1171,7 +1171,7 @@ function showDone(r){
   d.innerHTML = `<p class="step" style="justify-content:center"><b>✓</b>접수됐습니다</p>
     <span class="no">${esc(r.접수번호)}</span>
     <h3>입금하실 금액 ${won(r.입금액 != null ? r.입금액 : r.합계)}</h3>
-    <p>세금계산서 ${esc(r.계산서 || '')}${r.계산서 === '미발행' ? ` · 판매가 ${won(r.합계)}에서 부가세 뺀 금액` : ''}</p>
+    <p>세금계산서 ${esc(r.계산서 || '')}${r.계산서 === '발행' ? ` · 판매가 ${won(r.합계)} + 부가세 10%` : ' · 부가세 없이 판매가 그대로'}</p>
     ${r.입금계좌 ? `<div class="acct" style="text-align:left">입금하실 곳<b>${esc(r.입금계좌)}</b>${복사버튼(r.입금계좌)}</div>` : ''}
     <p>입금이 확인되면 제작에 들어갑니다. 접수번호를 문자로 알려 주시면 빨리 찾을 수 있어요.</p>
     <button type="button" class="btn wide" onclick="location.reload()">새 주문 하기</button>`;
@@ -1291,8 +1291,8 @@ function 확인반영(r){
   if(b.이메일 && !$('s-mail').value) $('s-mail').value = b.이메일;
   renderTax();
 }
-// 세금계산서: 발행 = 판매가 그대로, 미발행 = 부가세 뺀 금액 (접수 창구도 같은 식으로 다시 계산)
-function 입금액(합계){ return st.tax === '미발행' ? Math.round(합계 / 1.1) : 합계; }
+// 세금계산서: 판매가는 부가세 별도 (12/11 전무님, 홈페이지와 같음). 발행 = 판매가 + 부가세 10%, 미발행 = 판매가 그대로 (접수 창구도 같은 식으로 다시 계산)
+function 입금액(합계){ return st.tax === '발행' ? Math.round(합계 * 1.1) : 합계; }
 function renderTax(){
   const box = $('tax'); box.innerHTML = '';
   ['발행','미발행'].forEach(t => box.appendChild(chip(t, st.tax === t, () => { st.tax = t; renderTax(); })));
@@ -1303,7 +1303,7 @@ function renderTax(){
   const 계좌 = st.accts[st.tax];
   a.hidden = false;
   a.innerHTML = `입금하실 금액<b>${won(입금액(tot))}</b>` +
-    (st.tax === '미발행' ? `<span class="hint">판매가 ${won(tot)}에서 부가세를 뺀 금액</span>` : '') +
+    (st.tax === '발행' ? `<span class="hint">판매가 ${won(tot)} + 부가세 ${won(입금액(tot) - tot)}</span>` : `<span class="hint">부가세 없이 판매가 그대로</span>`) +
     (계좌 ? `<span style="display:block;margin-top:10px">입금하실 곳</span><b>${esc(계좌)}</b>${복사버튼(계좌)}` : '');
 }
 // 계좌번호 복사: 은행 앱에 붙여 넣기 좋게 숫자·하이픈만 복사
@@ -1444,8 +1444,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   };
 
   // ── 내 고객 견적서 ──
-  // 방사몰 금액(부가세 포함) → 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도)
-  const 매입단가 = it => it.금액 / it.수량 / 1.1;
+  // 방사몰 금액(부가세 별도, 12/11) = 내 매입 단가(부가세 별도) → 마진율로 내 판매 단가(부가세 별도)
+  const 매입단가 = it => it.금액 / it.수량;
   // 판매가 설정: 'margin' = 마진율 적용(품목마다 단가 자동), 'price' = 판매가 적용(품목마다 직접 입력)
   let 견방식 = 보관.get('q_mode') === 'price' ? 'price' : 'margin';
   const 직접방식 = () => 견방식 === 'price';
