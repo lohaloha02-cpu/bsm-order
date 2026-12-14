@@ -104,6 +104,7 @@
   .chip{font:inherit; font-size:14px; border:1.5px solid transparent; background:var(--soft); color:var(--text); padding:10px 15px; border-radius:999px; cursor:pointer; min-height:44px; transition:background .15s, transform .08s}
   .chip:hover{background:var(--strong)}
   .chip:active{transform:scale(.97)}
+  .chip:disabled{opacity:.5; cursor:not-allowed; text-decoration:line-through; transform:none} /* 품절 (방사몰계산기와 같게) */
   .sale{display:inline-block; background:#D92D20; color:#fff; font-size:12px; font-weight:700; line-height:1; padding:4px 7px; border-radius:999px; margin-left:6px; vertical-align:middle; white-space:nowrap; text-decoration:none}
   .chip[aria-pressed="true"]{background:var(--chip-on-bg); border-color:var(--chip-on-bg); color:var(--chip-on-text); font-weight:500}
   .chip:focus-visible,.field input:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--orange); outline-offset:2px}
@@ -547,8 +548,13 @@
         return 바뀜;
       }).catch(function () { return false; }).finally(function () { clearTimeout(시계); });
   }
-  function 품절글(글, 품절) { return 품절 ? 글 + ' · 품절' : 글; }   // 원가계산기는 원가를 봐야 하니 표시만 하고 막지 않음
-  function 품절새로() { 품절받기().then(function (바뀜) { if (바뀜 && D) 그리기_분류(); }); }
+  function 품절글(글, 품절) { return 품절 ? 글 + ' · 품절' : 글; }
+  function 막기(b, 품절) { if (품절) b.disabled = true; return b; }   // 12/14 전무님: 방사몰계산기처럼 품절은 고를 수 없게
+  function 품절새로() { 품절받기().then(function (바뀜) {
+    if (!바뀜 || !D) return;
+    if (상태.제품 && 품절인가(상태.제품)) { 상태.제품 = ''; 상태.표시 = ''; 상태.선택 = {}; $('sec2').hidden = true; $('sec3').hidden = true; }
+    그리기_분류();
+  }); }
 
   // ── 로그인 ──
   var 창구 = "https://script.google.com/macros/s/AKfycbz8BAEwxbHoXoKg_iMRDZ-HoSI-8jOSqu3aGAd6aHbr8Y8mlX3jqWavjJ5NODx6TtDSNw/exec", 키 = "207050522067-vbke9ga53pjurroe78a32onqb4jvui8f.apps.googleusercontent.com";
@@ -587,7 +593,7 @@
         $('loading').hidden = true; $('app').hidden = false;
         $('foot').textContent = '원가 자료: 매입가 계산기 시트 · ' + D.읽은시각 + ' 불러옴 · 값은 부가세 별도 원가 기준';
         그리기_분류();
-        if (상태.제품) 고르기_제품(상태.제품, true);
+        if (상태.제품 && !품절인가(상태.제품)) 고르기_제품(상태.제품, true);
       })
       .catch(function (e) {
         $('loading').hidden = true; $('loadErr').hidden = false;
@@ -629,12 +635,12 @@
     if (목록.length) { 보이기($('makerWrap')); return; }
     보이기($('prodWrap'));
     var 칩들 = 분류칩들();
-    if (칩들.length === 1) 고르기_제품(칩들[0].k, false, 칩들[0].이름);
+    if (칩들.length === 1 && !품절인가(칩들[0].k)) 고르기_제품(칩들[0].k, false, 칩들[0].이름);
   }
   function 그리기_제조사() {
     var 목록 = 제조사들(), box = $('makers'); box.innerHTML = '';
     $('makerWrap').hidden = !목록.length;
-    목록.forEach(function (m) { var 전부 = 분류칩들().filter(function (x) { return x.제조사 === m; }).every(function (x) { return 품절인가(x.k); }); var b = 칩(품절글(m, 전부), m === 상태.제조사, function () { 고르기_제조사(m); }); b.dataset.mk = m; box.appendChild(할인칩(b, 분류칩들().filter(function (x) { return x.제조사 === m; }).map(function (x) { return x.k; }))); });
+    목록.forEach(function (m) { var 전부 = 분류칩들().filter(function (x) { return x.제조사 === m; }).every(function (x) { return 품절인가(x.k); }); var b = 막기(칩(품절글(m, 전부), m === 상태.제조사, function () { 고르기_제조사(m); }), 전부); b.dataset.mk = m; box.appendChild(할인칩(b, 분류칩들().filter(function (x) { return x.제조사 === m; }).map(function (x) { return x.k; }))); });
   }
   function 고르기_제조사(m) {
     상태.제조사 = m;
@@ -642,7 +648,7 @@
     그리기_제품();
     보이기($('prodWrap'));
     var 칩들 = 분류칩들().filter(function (x) { return x.제조사 === m; });
-    if (칩들.length === 1) 고르기_제품(칩들[0].k, false, 칩들[0].이름);
+    if (칩들.length === 1 && !품절인가(칩들[0].k)) 고르기_제품(칩들[0].k, false, 칩들[0].이름);
   }
   function 그리기_제품() {
     var box = $('prods'); box.innerHTML = '';
@@ -654,15 +660,16 @@
       if (짝) {
         if (본[짝.base]) return; 본[짝.base] = true;
         var 첫키 = 짝.base + '_' + 형태들(짝.base)[0];
-        var c = 칩(품절글((묶음 ? x.짧은 : x.이름).replace(/\s*(편개|양개)$/, ''), 품절인가(x.k)), !!지금짝 && 지금짝.base === 짝.base, function () { var 지금 = 형태짝(상태.제품); if (지금 && 지금.base === 짝.base) return; 고르기_제품(첫키, false, 표시들(첫키)[0].이름); });
+        var c = 막기(칩(품절글((묶음 ? x.짧은 : x.이름).replace(/\s*(편개|양개)$/, ''), 품절인가(x.k)), !!지금짝 && 지금짝.base === 짝.base, function () { var 지금 = 형태짝(상태.제품); if (지금 && 지금.base === 짝.base) return; 고르기_제품(첫키, false, 표시들(첫키)[0].이름); }), 품절인가(x.k));
         c.dataset.base = 짝.base; box.appendChild(c); return;
       }
-      var b = 칩(품절글(묶음 ? x.짧은 : x.이름, 품절인가(x.k)), x.k === 상태.제품 && x.이름 === 표시이름(), function () { 고르기_제품(x.k, false, x.이름); });
+      var b = 막기(칩(품절글(묶음 ? x.짧은 : x.이름, 품절인가(x.k)), x.k === 상태.제품 && x.이름 === 표시이름(), function () { 고르기_제품(x.k, false, x.이름); }), 품절인가(x.k));
       b.dataset.key = x.k; b.dataset.name = x.이름;
       box.appendChild(할인칩(b, [x.k]));
     });
   }
   function 고르기_제품(k, 유지, 표시) {
+    if (품절인가(k)) return;   // 품절은 고를 수 없음
     var 바뀜 = 상태.제품 !== k;
     상태.제품 = k;
     if (표시) 상태.표시 = 표시; else if (바뀜) 상태.표시 = '';
