@@ -298,6 +298,8 @@
   .qrow .g{display:grid; grid-template-columns:1fr 1.6fr; gap:10px}
   .qrow .mr{margin:6px 0 0; font-size:13px; color:var(--muted); text-align:right}
   .qrow .mr b{color:var(--text)}
+  .qrow .ref{margin:3px 0 0; font-size:12.5px; color:var(--muted); text-align:right}
+  .qrow .ref b{color:var(--text); font-weight:600}
   .mwrap{position:relative}
   .mwrap .qin{padding-right:40px}
   .mwrap .u{position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:15px}
@@ -1185,6 +1187,30 @@ async function 접수(body){
   if(!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
+// ── 견적 기록 보내기 · 참고 마진율 (12/15 전무님) ──
+// 견적서를 만들면 제품·치수·옵션·수량·방사몰가·내 판매가만 접수 창구 '견적기록'에 남김 (고객 성함·연락처·비고는 안 보냄).
+// 견적서는 기록과 상관없이 바로 만들어지고, 못 보낸 기록은 이 휴대폰에 두었다가 다음에 다시 보냄.
+let 기록보내는중 = false;
+async function 견적기록보내기(){
+  if(기록보내는중 || !열쇠 || !st.pin) return;
+  const 대기 = 보관.get('qlog') || []; if(!대기.length) return;
+  기록보내는중 = true; const 묶음 = 대기.slice(0, 10);
+  try{
+    const r = await 접수({요청:'견적기록', 견적: 묶음.map(x => ({번호:x.번호, 방식:x.방식, 부가:x.부가, 품목:x.품목}))});
+    if(r && (r.상태 === 'ok' || r.상태 === '잠시 후' || r.상태 === '입력 오류')){
+      const 남 = (보관.get('qlog') || []).filter(x => !묶음.some(y => y.번호 === x.번호 && y.t === x.t)); 보관.set('qlog', 남);
+      if(남.length && r.상태 === 'ok') setTimeout(견적기록보내기, 1000);
+    }
+  }catch(e){} finally{ 기록보내는중 = false; }
+}
+// 다른 시공업체 마진율 (방사몰이 켜 두고, 업체가 충분히 모인 제품만 옴). null = 아직 안 물어봄
+let 참고마진 = null, 참고시각 = 0;
+async function 참고마진불러오기(){
+  if(!열쇠 || !st.pin || (참고마진 && Date.now() - 참고시각 < 30 * 60e3)) return 참고마진;
+  try{ const r = await 접수({요청:'마진통계'}); 참고마진 = r && r.상태 === 'ok' && r.켜짐 ? (r.통계 || {}) : {}; 참고마진.일수 = r && r.일수; 참고시각 = Date.now(); }
+  catch(e){}
+  return 참고마진;
+}
 const 접수문구 = {
   '링크 오류': '주문 링크가 바뀌었거나 끊겼습니다. 담당자에게 새 링크를 받아 주세요.',
   '뒷자리 오류': '본인 확인이 풀렸습니다. 새로고침 후 다시 확인해 주세요.',
@@ -1338,6 +1364,7 @@ function 회원표시(r){
 }
 function 확인반영(r){
   회원표시(r);
+  setTimeout(견적기록보내기, 1500);
   보관.set(기억키, {pin: st.pin, 상호: r.상호});
   $('who').textContent = r.상호 + ' 님';
   const b = r.기본 || {};
@@ -1540,7 +1567,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       const d = document.createElement('div'); d.className = 'qrow';
       d.innerHTML = '<p class="t"></p><p class="d"></p><div class="g">' +
         `<div><label class="qlab" for="qQ${i}">수량</label><input class="qin" id="qQ${i}" inputmode="numeric" autocomplete="off"></div>` +
-        `<div><label class="qlab" for="qP${i}">내 판매 단가 (부가세 별도)</label><input class="qin" id="qP${i}" inputmode="numeric" autocomplete="off" placeholder="마진율을 넣으면 자동"></div></div><p class="mr" id="qR${i}"></p>`;
+        `<div><label class="qlab" for="qP${i}">내 판매 단가 (부가세 별도)</label><input class="qin" id="qP${i}" inputmode="numeric" autocomplete="off" placeholder="마진율을 넣으면 자동"></div></div><p class="mr" id="qR${i}"></p><p class="ref" id="qF${i}" hidden></p>`;
       d.querySelector('.t').textContent = (견.items.length > 1 ? (i + 1) + ') ' : '') + it.이름;
       d.querySelector('.d').textContent = 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm' + (견적색상(it).length ? ' · ' + 견적색상(it).join(' · ') : '');
       box.appendChild(d);
@@ -1548,6 +1575,10 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     });
     if(단가들) 단가들.forEach((p, i) => $('qP' + i).value = p ? 쉼(p) : ''); else 단가채우기();
     합계();
+  }
+  function 참고줄(){
+    견.items.forEach((it, i) => { const el = $('qF' + i); if(!el) return; const x = 참고마진 && 참고마진[it.제품키];
+      el.hidden = !x; if(x) el.innerHTML = '참고 · 다른 시공업체 마진율 보통 <b>' + x.낮음 + '~' + x.높음 + '%</b> (가운데 ' + x.가운데 + '%, ' + x.업체 + '곳 · 최근 ' + (참고마진.일수 || 90) + '일)'; });
   }
   function 단가채우기(){ 견.items.forEach((it, i) => { const p = 내단가(it); $('qP' + i).value = p ? 쉼(p) : ''; }); 합계(); }
   function 합계(){
@@ -1557,6 +1588,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       $('qR' + i).innerHTML = p ? '1개당 마진 <b>' + 쉼(Math.round(p - c)) + '원</b> · 마진율 <b>' + 율(p, c) + '%</b>' : '방사몰 구입가 1개 <b>' + 쉼(Math.round(c)) + '원</b> (부가세 별도)';
       if(!q || !p) 빠짐 = true; else { 공급 += q * p; 원합 += q * c; }
     });
+    참고줄();
     $('qMrate').textContent = !빠짐 && 공급 ? '전체 마진 ' + 쉼(Math.round(공급 - 원합)) + '원 · 마진율 ' + 율(공급, 원합) + '% (부가세 별도, 판매가 기준)' : '';
     if(!견.items.length || 빠짐){ $('qSum').innerHTML = ''; return; }
     if(견.부가 === '없이'){ $('qSum').innerHTML = '<b>합계 ' + 쉼(공급) + '원</b> (부가세 없이)'; return; }
@@ -1575,6 +1607,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     if(rec) 견.부가 = rec.부가;
     견방식 = rec ? (rec.방식 === 'price' ? 'price' : 'margin') : (보관.get('q_mode') === 'price' ? 'price' : 'margin');
     부가표시(); 반올림표시(); 줄그리기(rec ? rec.품목.map(x => x.내단가) : null); 방식표시(); 판매자줄();
+    참고마진불러오기().then(참고줄, () => {});
     $('qErr').hidden = true; $('qForm').hidden = false; $('qOut').hidden = true; $('qWrap').hidden = false;
     if(!$('qName').value) setTimeout(() => $('qName').focus(), 60);
   }
@@ -1686,6 +1719,11 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const rec = { 번호: o.번호, 날짜, 고객, 비고: o.비고, 부가: 견.부가, 방식: 견방식, 마진: !직접방식() && $('qMargin').value ? String(마진읽기('qMargin')) : '', 합계: o.합계,
       품목: 견.items.map((it, i) => ({ 제품키: it.제품키, 이름: it.이름, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 메모: it.메모 || '', 수량: 품[i].수량, 판매가: it.판매가, 금액: it.금액 / it.수량 * 품[i].수량, 내단가: 품[i].단가 })) };
     const 기록 = (보관.get('quotes') || []).filter(x => x.번호 !== rec.번호); 기록.unshift(rec); 보관.set('quotes', 기록.slice(0, 100));
+    try{
+      const 대기 = 보관.get('qlog') || [];
+      대기.push({ 번호: rec.번호, t: Date.now(), 방식: 견방식, 부가: 견.부가, 품목: 견.items.map((it, i) => ({ 제품키: it.제품키, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 수량: 품[i].수량, 방사몰가: Math.round(매입단가(it)), 내판매가: 품[i].단가 })) });
+      보관.set('qlog', 대기.slice(-30)); 견적기록보내기();
+    }catch(e){}
     견.from = rec;
     $('qMake').disabled = true; $('qMake').textContent = '만드는 중…';
     글꼴준비().then(() => {
