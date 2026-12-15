@@ -328,15 +328,100 @@
   #qImg{width:100%; border-radius:12px; border:1px solid var(--line); display:block}
   .qtoast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--yellow); padding:10px 16px; border-radius:999px; font-size:14px; z-index:70; max-width:90vw; text-align:center}
   body.notcalc .bar{display:none !important}
+  /* ── 상품 찾기 (12/15 전무님): 전체 상품 검색 · 방충망 망 단가 · 제조사 가격 비교 ── */
+  .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  @media (max-width:420px){ .tabs{gap:4px; padding:10px 10px 8px} .tabs button{font-size:12.5px} }
+  #v-find{max-width:1080px}
+  .flay{display:grid; gap:14px}
+  .flay > *{min-width:0}
+  @media (max-width:600px){
+    .pt{font-size:13px} .pt th,.pt td{padding:9px 5px} .pt th{font-size:12px; white-space:normal}
+    .pt td{white-space:normal} .pt td .bp{white-space:nowrap} .pt td:first-child{position:sticky; left:0; background:#fff; z-index:1; min-width:76px}
+    .pt .best .bp::before{display:block; width:max-content; margin:0 0 3px auto; font-size:10px}
+    .pt .sale{white-space:normal; margin-left:0}
+    .pt .pc{display:none} .pt td:first-child{white-space:normal} .pt .was{display:none}
+  }
+  @media (min-width:900px){ .flay{grid-template-columns:minmax(0,1fr) 330px; align-items:start; gap:18px} .fsum{position:sticky; top:118px} }
+  .seg{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--soft); padding:5px; border-radius:14px; margin:0 0 18px}
+  .seg button{font:inherit; font-size:15px; border:0; background:none; border-radius:10px; min-height:46px; color:var(--muted); cursor:pointer; white-space:nowrap; padding:0 2px}
+  .seg button[aria-selected="true"]{background:#fff; color:var(--text); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  @media (max-width:899px){ .seg button{font-size:13px; min-height:42px} }
+  .srch{position:relative}
+  .srch input{width:100%; font:inherit; font-size:18px; padding:15px 84px 15px 48px; border:1.5px solid var(--ink); border-radius:14px; background:#fff; color:var(--text)}
+  .srch input:focus{outline:3px solid var(--yellow); outline-offset:1px}
+  .srch svg{position:absolute; left:16px; top:50%; transform:translateY(-50%); pointer-events:none}
+  .srch .x{position:absolute; right:8px; top:50%; transform:translateY(-50%); font:inherit; font-size:14px; color:var(--muted); background:none; border:0; padding:8px; cursor:pointer}
+  .chips.sm .chip{min-height:36px; padding:7px 12px; font-size:13.5px}
+  .chip .n{color:var(--muted); font-size:12px; margin-left:4px}
+  .chip[aria-pressed="true"] .n{color:#d8c46a}
+  .chips.sm .chip.off{opacity:.35; text-decoration:none}
+  .fcnt{font-size:14px; margin:18px 0 6px; color:var(--muted)} .fcnt b{color:var(--text)}
+  .fitem{border:1px solid var(--line); border-radius:14px; margin-top:10px; background:#fff}
+  .fitem > .top{display:flex; align-items:center; gap:10px; width:100%; font:inherit; text-align:left; background:none; border:0; padding:14px 16px; cursor:pointer; color:var(--text); flex-wrap:wrap}
+  .fitem .nm{font-weight:700; font-size:16px; letter-spacing:-.3px}
+  .fitem .pr{margin-left:auto; font-weight:700; font-size:16px; white-space:nowrap}
+  .fitem .meta{flex:0 0 100%; font-size:13px; color:var(--muted); margin-top:-6px}
+  .fitem mark,.fnote mark{background:linear-gradient(transparent 55%,var(--yellow) 55%); color:inherit}
+  .ftag{display:inline-block; font-size:12px; color:var(--ink); background:var(--soft); border-radius:999px; padding:3px 8px; white-space:nowrap; font-weight:400}
+  .fopts{padding:0 16px 8px; border-top:1px dashed var(--line)}
+  .orow{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f1f1f1; flex-wrap:wrap}
+  .orow:last-child{border-bottom:0}
+  .orow .on{flex:1 1 220px; font-size:14.5px; min-width:0}
+  .orow .op{font-weight:700; min-width:84px; text-align:right}
+  .mini{display:flex; align-items:center; background:var(--soft); border-radius:10px}
+  .mini button{font:inherit; width:34px; height:34px; border:0; background:none; font-size:18px; cursor:pointer; color:var(--text)}
+  .mini span{min-width:28px; text-align:center; font-weight:500}
+  .put{font:inherit; font-size:14px; font-weight:700; border:0; border-radius:10px; min-height:36px; padding:0 14px; background:var(--yellow); color:var(--ink); cursor:pointer; white-space:nowrap}
+  .put.done{background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .put:disabled{opacity:.5; cursor:default}
+  @media (max-width:899px){ .orow .on{flex:0 0 100%} .orow .op{margin-right:auto; text-align:left; min-width:0} .fitem .pr{margin-left:0; flex:0 0 100%} }
+  .fitem.custom{background:#FFFBEA; border-color:#F3E3A0}
+  .fitem.custom .top{cursor:default}
+  .fgo{display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 14px}
+  .frow{display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:start; padding:12px 0; border-bottom:1px dashed var(--line)}
+  .frow .fl{font-weight:700; font-size:15px; padding-top:9px}
+  .frow .fl small{display:block; color:var(--muted); font-weight:400; font-size:12px; margin-top:2px}
+  @media (max-width:899px){ .frow{grid-template-columns:1fr; gap:6px} .frow .fl{padding-top:0} }
+  .ptw{overflow-x:auto; margin-top:6px}
+  table.pt{width:100%; border-collapse:separate; border-spacing:0; font-size:15px}
+  .pt th{font-size:13px; color:var(--muted); font-weight:500; text-align:right; padding:10px 12px; border-bottom:1.5px solid var(--ink); white-space:nowrap}
+  .pt th:first-child{text-align:left}
+  .pt td{padding:10px 12px; border-bottom:1px solid #eee; text-align:right; white-space:nowrap; vertical-align:middle}
+  .pt td:first-child{text-align:left}
+  .pt td.best{background:#FFF6D1; font-weight:700}
+  .pt .best .bp::before{content:"최저"; font-size:11px; background:var(--ink); color:var(--yellow); border-radius:999px; padding:2px 6px; margin-right:6px; vertical-align:1px; font-weight:700}
+  .pt td.none{color:#c4c4c4; font-size:13px}
+  .pt .mo{display:none}
+  @media (max-width:600px){ .pt .mo{display:inline} }
+  .pt td .diff{display:block; font-size:12px; color:var(--muted); font-weight:400}
+  .pt td .put{min-height:30px; font-size:13px; padding:0 10px; margin-top:4px; display:block; margin-left:auto}
+  .pt td.cell{cursor:pointer}
+  .pt td.cell:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+  .pt .sale{font-size:11px; padding:3px 6px}
+  .fnote{font-size:13px; color:var(--muted); margin:12px 0 0; line-height:1.6}
+  .fdim{display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end}
+  .fdim .field input{font-size:19px; padding:11px 40px 11px 12px}
+  .fdim .field .unit{bottom:14px}
+  @media (max-width:520px){ .fdim{grid-template-columns:1fr 1fr} .fdim > div{grid-column:1 / -1} }
+  .fsum{background:var(--ink); color:#fff; border-radius:var(--radius); padding:20px; box-shadow:0 14px 34px rgba(0,0,0,.18); position:relative; overflow:hidden}
+  .fsum::before{content:""; position:absolute; left:0; right:0; top:0; height:5px; background:var(--yellow)}
+  .fsum .h{font-size:13px; color:#a5a5a5; margin:4px 0 2px}
+  .fsum .t{font-size:20px; font-weight:700; margin:0 0 10px}
+  .fsum .l{font-size:13.5px; color:#ddd; display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid #333}
+  .fsum .l span:first-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .fsum .btn{width:100%; margin-top:14px; background:var(--yellow); color:var(--ink); min-height:46px}
+  .fsum .e{font-size:13px; color:#a5a5a5; margin:0}
+  .floading{padding:24px 0; text-align:center; color:var(--muted); font-size:14px}
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="https://www.bangsamall.com/" target="_blank" rel="noopener"><img src="logo.png" alt="방사몰" width="117" height="30"><span>계산기</span></a>
+  <a class="brand" href="./" id="brand" aria-label="방사몰계산기 첫 화면"><img src="logo.png" alt="방사몰" width="117" height="30"><span>계산기</span></a>
   <h1 id="who"></h1>
 </header>
 <nav class="tabs" id="tabs" hidden role="tablist" aria-label="방사몰계산기 메뉴">
   <button type="button" role="tab" data-v="calc" aria-selected="true">계산·주문</button>
+  <button type="button" role="tab" data-v="find" aria-selected="false">상품 찾기</button>
   <button type="button" role="tab" data-v="quotes" aria-selected="false">견적 기록</button>
   <button type="button" role="tab" data-v="orders" aria-selected="false">내 주문</button>
   <button type="button" role="tab" data-v="settings" aria-selected="false">설정</button>
@@ -457,6 +542,29 @@
 
     <aside class="summary" id="summary" aria-live="polite"></aside>
   </div>
+  <div class="view" id="v-find" hidden>
+    <div class="flay">
+      <section class="card" id="f-card">
+        <div class="seg" role="tablist" aria-label="상품 찾기 방법">
+          <button type="button" role="tab" data-fm="all" aria-selected="true">전체 상품 검색</button>
+          <button type="button" role="tab" data-fm="mesh" aria-selected="false">방충망 망 단가</button>
+          <button type="button" role="tab" data-fm="cmp" aria-selected="false">제조사 가격 비교</button>
+        </div>
+        <div id="f-all">
+          <div class="srch">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input id="f-q" type="search" autocomplete="off" placeholder="제품 이름·규격으로 찾기 (예: 풍지판, 모헤어, 24x24)" aria-label="상품 찾기">
+            <button type="button" class="x" id="f-x" hidden>✕ 지우기</button>
+          </div>
+          <div class="chips sm" id="f-cats" style="margin-top:12px" role="group" aria-label="분류"></div>
+          <div id="f-list"></div>
+        </div>
+        <div id="f-mesh" hidden></div>
+        <div id="f-cmp" hidden></div>
+      </section>
+      <aside class="fsum" id="f-sum" aria-live="polite"></aside>
+    </div>
+  </div>
   <div class="view" id="v-quotes" hidden>
     <div><h3>견적 기록</h3><p class="vlead">내 고객에게 만든 견적서가 이 휴대폰에 남아요. 다시 보내거나, 고객이 OK하면 바로 방사몰에 주문하세요.</p></div>
     <ul class="list" id="q-list"></ul>
@@ -566,6 +674,10 @@ let 회원화면 = (() => { try{ return !!열쇠 && localStorage.getItem('bsm_me
 const $ = id => document.getElementById(id);
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
 const mm = n => Number(n).toLocaleString('ko-KR');
+// 주문 목록 품목: 주문제작 {제품키,가로,세로,옵션} 또는 일반 상품 {품목코드,상품명,옵션글} (12/15 상품 찾기)
+const 일반 = it => !!(it && it.품목코드);
+const 규격글 = it => 일반(it) ? (it.옵션글 || '') : mm(it.가로) + ' × ' + mm(it.세로) + ' mm';
+const 창구품목 = it => 일반(it) ? {품목코드:it.품목코드, 수량:it.수량} : {제품키:it.제품키, 가로:it.가로, 세로:it.세로, 옵션:it.옵션, 수량:it.수량};
 
 const st = {
   products: [],      // [{제품키, 분류}]
@@ -1171,14 +1283,15 @@ function renderCart(){
     const li = document.createElement('li'); if(st.editIdx === i) li.className = 'editing';
     const 옵 = Object.values(it.옵션).concat(it.메모 ? [it.메모] : []).join(' · ');
     li.innerHTML = `<div class="info"><p class="t">${esc(it.이름)}${품절인가(it.제품키) ? ' <b style="color:#D92D20">품절</b>' : ''}${제품할인(it.제품키) ? `<span class="sale">${할인글(제품할인(it.제품키))}</span>` : ''}</p>
-      <p class="d">${mm(it.가로)} × ${mm(it.세로)} mm${옵 ? ' · ' + esc(옵) : ''}</p>
+      <p class="d">${esc(규격글(it))}${옵 ? ' · ' + esc(옵) : ''}</p>
       <div class="row2"><span class="cq"><button type="button" data-act="cq" data-d="-1" data-i="${i}" aria-label="수량 줄이기">−</button><b>${it.수량}</b><button type="button" data-act="cq" data-d="1" data-i="${i}" aria-label="수량 늘리기">+</button></span><span class="d">개</span>
-      <button type="button" class="del edit" data-act="edit" data-i="${i}" style="margin-top:0">옵션 수정</button><button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
+      ${일반(it) ? '' : `<button type="button" class="del edit" data-act="edit" data-i="${i}" style="margin-top:0">옵션 수정</button>`}<button type="button" class="del" data-act="del" data-i="${i}" style="margin-top:0">빼기</button></div></div>
       <div class="right"><span class="amt">${won(it.금액)}</span>${it.수량 > 1 ? `<p class="unit">1개 ${won(it.판매가 || Math.round(it.금액 / it.수량))}</p>` : ''}</div>`;
     ul.appendChild(li);
   });
   $('cart-total').textContent = won(st.cart.reduce((s, it) => s + it.금액, 0));
   if(typeof renderTax === 'function' && $('tax')) renderTax();
+  if(window.상품찾기합계) 상품찾기합계();
 }
 
 // ── 5. 주문 보내기 ──
@@ -1233,7 +1346,7 @@ $('ship-form').addEventListener('submit', async e => {
     const 품절번호 = st.cart.map((it, i) => 품절인가(it.제품키) ? (i + 1) + '번' : '').filter(Boolean);
     if(품절번호.length){ err.textContent = '주문 목록의 ' + 품절번호.join(', ') + ' 제품이 품절됐습니다. 빼고 다시 보내 주세요.'; return; }
     const r = await 접수({요청:'주문', 받는분:v('s-name'), 받는분연락처:v('s-tel'), 배송지:v('s-addr'), 입금자명:v('s-payer'), 현장명:v('s-site'), 요청사항:v('s-memo'), 계산서:st.tax, 이메일: st.tax === '발행' ? v('s-mail') : '',
-      품목: st.cart.map(it => ({제품키:it.제품키, 가로:it.가로, 세로:it.세로, 옵션:it.옵션, 수량:it.수량, 메모:it.메모}))});
+      품목: st.cart.map(it => Object.assign(창구품목(it), {메모:it.메모}))});
     if(r.상태 === 'ok') return showDone(r);
     let t = 접수문구[r.상태] || r.안내 || '접수하지 못했습니다. 잠시 뒤 다시 보내 주세요.';
     if(r.상태 === '품목 오류' && Array.isArray(r.품목)){
@@ -1429,13 +1542,17 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const calc = v === 'calc';
     document.querySelector('.hero').hidden = !calc; $('app').hidden = !calc;
     document.body.classList.toggle('notcalc', !calc);
-    ['quotes','orders','settings'].forEach(k => $('v-' + k).hidden = k !== v);
+    ['find','quotes','orders','settings'].forEach(k => $('v-' + k).hidden = k !== v);
+    if(v === 'find') 상품찾기열기();
     if(v === 'quotes') 기록그리기();
     if(v === 'orders') 주문불러오기();
     if(v === 'settings') 설정채우기();
     scrollTo({top:0});
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => 화면(b.dataset.v));
+  window.화면 = 화면;
+  // 로고를 누르면 방사몰 사이트 대신 계산기 첫 화면으로 (12/15 전무님)
+  $('brand').addEventListener('click', e => { e.preventDefault(); if(!$('tabs').hidden) 화면('calc'); scrollTo({top:0, behavior:'smooth'}); });
 
   // 본인 확인이 끝나 앱이 열릴 때
   const 원래openApp = openApp, 원래확인반영 = 확인반영;
@@ -1569,7 +1686,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         `<div><label class="qlab" for="qQ${i}">수량</label><input class="qin" id="qQ${i}" inputmode="numeric" autocomplete="off"></div>` +
         `<div><label class="qlab" for="qP${i}">내 판매 단가 (부가세 별도)</label><input class="qin" id="qP${i}" inputmode="numeric" autocomplete="off" placeholder="마진율을 넣으면 자동"></div></div><p class="mr" id="qR${i}"></p><p class="ref" id="qF${i}" hidden></p>`;
       d.querySelector('.t').textContent = (견.items.length > 1 ? (i + 1) + ') ' : '') + it.이름;
-      d.querySelector('.d').textContent = 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm' + (견적색상(it).length ? ' · ' + 견적색상(it).join(' · ') : '');
+      d.querySelector('.d').textContent = (일반(it) ? it.옵션글 || '' : 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm') + (견적색상(it).length ? ' · ' + 견적색상(it).join(' · ') : '');
       box.appendChild(d);
       $('qQ' + i).value = it.수량;
     });
@@ -1706,7 +1823,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   $('qMake').onclick = () => {
     const 고객 = $('qName').value.trim(), s = 판매자();
     const 품 = 견.items.map((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value);
-      return { 품명: it.이름, 규격: 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: 견적색상(it), 수량: q, 단가: p, 금액: q * p }; });
+      return { 품명: it.이름, 규격: 일반(it) ? it.옵션글 || '' : 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: 견적색상(it), 수량: q, 단가: p, 금액: q * p }; });
     const 오류 = !고객 ? '고객 성함을 넣어 주세요.' : 품.some(x => !x.수량) ? '수량을 넣어 주세요.' : 품.some(x => !x.단가) ? (직접방식() ? '품목마다 판매 단가를 넣어 주세요.' : '내 판매 단가를 넣어 주세요. (마진율을 넣으면 자동으로 들어가요)')
       : !정보다참(s) ? '설정에서 내 사업자 정보(상호·사업자등록번호·대표자)를 먼저 넣어 주세요.' : '';
     if(오류){ $('qErr').textContent = 오류; $('qErr').hidden = false; return; }
@@ -1717,11 +1834,11 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       품목: 품, 공급, 부가세: 부, 합계: 공급 + 부, 없이, 계좌: 없이 ? (s.계좌2 || s.계좌) : s.계좌, 비고: $('qMemo').value.trim() };
     // 견적 기록에 저장 (같은 번호면 고침)
     const rec = { 번호: o.번호, 날짜, 고객, 비고: o.비고, 부가: 견.부가, 방식: 견방식, 마진: !직접방식() && $('qMargin').value ? String(마진읽기('qMargin')) : '', 합계: o.합계,
-      품목: 견.items.map((it, i) => ({ 제품키: it.제품키, 이름: it.이름, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 메모: it.메모 || '', 수량: 품[i].수량, 판매가: it.판매가, 금액: it.금액 / it.수량 * 품[i].수량, 내단가: 품[i].단가 })) };
+      품목: 견.items.map((it, i) => ({ 품목코드: it.품목코드, 옵션글: it.옵션글, 상품명: it.상품명, 제품키: it.제품키, 이름: it.이름, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 메모: it.메모 || '', 수량: 품[i].수량, 판매가: it.판매가, 금액: it.금액 / it.수량 * 품[i].수량, 내단가: 품[i].단가 })) };
     const 기록 = (보관.get('quotes') || []).filter(x => x.번호 !== rec.번호); 기록.unshift(rec); 보관.set('quotes', 기록.slice(0, 100));
     try{
       const 대기 = 보관.get('qlog') || [];
-      대기.push({ 번호: rec.번호, t: Date.now(), 방식: 견방식, 부가: 견.부가, 품목: 견.items.map((it, i) => ({ 제품키: it.제품키, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 수량: 품[i].수량, 방사몰가: Math.round(매입단가(it)), 내판매가: 품[i].단가 })) });
+      대기.push({ 번호: rec.번호, t: Date.now(), 방식: 견방식, 부가: 견.부가, 품목: 견.items.map((it, i) => ({ 제품키: 일반(it) ? '일반상품_' + it.품목코드 : it.제품키, 가로: it.가로 || 0, 세로: it.세로, 옵션: it.옵션 || {}, 수량: 품[i].수량, 방사몰가: Math.round(매입단가(it)), 내판매가: 품[i].단가 })) });
       보관.set('qlog', 대기.slice(-30)); 견적기록보내기();
     }catch(e){}
     견.from = rec;
@@ -1751,7 +1868,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const ul = $('q-list'), 기록 = 보관.get('quotes') || [];
     if(!기록.length){ ul.innerHTML = '<li class="empty-box">아직 만든 견적서가 없어요.<br>계산·주문 탭에서 품목을 담고 "내 고객에게 보낼 견적서 만들기"를 눌러 보세요.</li>'; return; }
     ul.innerHTML = 기록.map((r, i) => `<li class="item"><div class="top"><b>${esc(r.고객)} 님</b><span>${esc(r.날짜)}</span></div>
-      <p class="mid">${esc(r.품목.map(x => x.이름 + ' ' + 쉼(x.가로) + '×' + 쉼(x.세로) + ' ×' + x.수량).join('\n'))}</p>
+      <p class="mid">${esc(r.품목.map(x => x.이름 + ' ' + (일반(x) ? x.옵션글 || '' : 쉼(x.가로) + '×' + 쉼(x.세로)) + ' ×' + x.수량).join('\n'))}</p>
       <p class="amt">${쉼(r.합계)}원 <span class="badge">${r.부가 === '없이' ? '부가세 없이' : '부가세 포함'}</span></p>
       <div class="acts"><button type="button" class="main" data-a="order" data-i="${i}">이 품목으로 방사몰 주문</button><button type="button" data-a="open" data-i="${i}">견적서 다시 보기</button><button type="button" class="del" data-a="del" data-i="${i}">지우기</button></div></li>`).join('');
   }
@@ -1769,9 +1886,9 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   function 고객을받는곳에(v){ v = String(v || '').trim(); if(!v) return; const 번호 = /^[0-9\-\s]{9,15}$/.test(v); const id = 번호 ? 's-tel' : 's-name'; if(!$(id).value) $(id).value = v; }
   async function 견적으로주문(r){
     try{
-      const res = await ask({요청:'판매가', 품목: r.품목.map(x => ({제품키:x.제품키, 가로:x.가로, 세로:x.세로, 옵션:x.옵션, 수량:x.수량}))});
+      const res = await ask({요청:'판매가', 품목: r.품목.map(창구품목)});
       if(!res || res.상태 !== 'ok'){ 알림('지금 주문할 수 없는 품목이 있어요. 계산·주문 탭에서 다시 담아 주세요'); return; }
-      st.cart = r.품목.map((x, i) => ({ 제품키:x.제품키, 이름:x.이름, 가로:x.가로, 세로:x.세로, 옵션:x.옵션, 메모:x.메모, 수량:x.수량, 판매가:res.품목[i].판매가, 금액:res.품목[i].금액 }));
+      st.cart = r.품목.map((x, i) => ({ 품목코드:x.품목코드, 상품명:x.상품명, 옵션글:x.옵션글, 제품키:x.제품키, 이름:x.이름, 가로:x.가로, 세로:x.세로, 옵션:x.옵션, 메모:x.메모, 수량:x.수량, 판매가:res.품목[i].판매가, 금액:res.품목[i].금액 }));
       고객을받는곳에(r.고객);
       st.shipOpen = true;   // 주문하려고 누른 것이니 받는 곳·입금을 펼침
       화면('calc'); renderCart(); steps(); render();
@@ -1816,6 +1933,328 @@ startGate();
 품절새로();
 document.addEventListener('visibilitychange', () => { if(!document.hidden) 품절새로(); });
 if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
+// ── 상품 찾기 (12/15 전무님) ──
+// 1) 전체 상품 검색: 방사몰 사이트의 일반 상품(부자재~망 원단). 판매가 창구 '상품목록' (상품ERP 시트, 매입가 없음, 부가세 별도로 받음)
+// 2) 방충망 망 단가: 망종류 → 제조사 → 굵기 → 메쉬를 고르면 폭별 단가
+// 3) 제조사 가격 비교: 치수를 한 번 넣으면 같은 규격 제품을 제조사별로 (주문제작은 판매가 창구 '판매가'로 계산)
+// 담은 일반 상품은 주문 목록에 {품목코드, 상품명, 옵션글, 수량, 판매가, 금액} 으로 들어가고, 접수 때 창구가 다시 계산함
+(function(){
+  const F = { mode:'all', goods:null, err:'', cat:'전체', q:'', open:new Set(), qty:{}, mesh:{}, cmp:{p:'안전방범망', w:'1000', h:'2000', q:1, frame:'화이트'}, cmpRes:null, cmpSeq:0 };
+  const 표시가 = n => won(n);
+  // ── 분류 (12/15 전무님 허락: 분류는 계산기가 이름으로 나눔) ──
+  const 분류규칙 = [
+    ['샘플', (n) => /^\[샘플\]/.test(n)],
+    ['망 원단', (n) => /^(블랙)?스텐\d|^알루미늄$|모노미세|방진망/.test(n)],
+    ['잠금장치', (n) => /잠금|번호키|스트라이커|크리센트/.test(n)],
+    ['봉대방충망', (n) => /봉대방충망|도어클로저/.test(n)],
+    ['주름방충망', (n) => /주름방충망/.test(n)],
+    ['모헤어·가스켓', (n) => /모헤어|가스켓/.test(n)],
+    ['풍지판', (n) => /풍지판/.test(n)],
+    ['틀·바·레일', (n) => /앵글|각바|틀 ?바|평철|레일/.test(n)],
+    ['교육·세트', (n) => /교육|스타터세트|KIT/.test(n)],
+    ['재단 요청', (n) => /^재단요청/.test(n)],
+  ];
+  const 분류 = g => { for(const [c, f] of 분류규칙) if(f(g.이름)) return c; return '부자재'; };
+  const 분류순서 = ['망 원단','부자재','모헤어·가스켓','풍지판','잠금장치','틀·바·레일','봉대방충망','주름방충망','교육·세트','샘플','재단 요청'];
+  const 제조사이름 = { '신일':'신일와이어크로스', '신일와이어크로스':'신일와이어크로스' };
+  const 회사 = s => 제조사이름[s] || s || '';
+  const 상품제조사 = g => [...new Set(g.옵션.map(o => 회사(o.제조사)).filter(Boolean))].join('·');
+
+  async function 상품받기(){
+    if(F.goods) return F.goods;
+    const 저장 = 보관.get('goods');
+    if(저장 && Array.isArray(저장.상품) && Date.now() - 저장.t < 30 * 60e3){ F.goods = 저장.상품; return F.goods; }
+    try{
+      const r = await ask({요청:'상품목록'});
+      if(r.상태 !== 'ok' || !Array.isArray(r.상품)) throw new Error(r.상태);
+      r.상품.forEach(g => g.분류 = 분류(g));
+      F.goods = r.상품; 보관.set('goods', {t: Date.now(), 상품: r.상품}); F.err = '';
+    }catch(e){
+      if(저장 && Array.isArray(저장.상품)) F.goods = 저장.상품;
+      else F.err = '상품 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+    }
+    return F.goods;
+  }
+
+  // ── 담기 ──
+  function 담기(g, o, q){
+    q = Math.max(1, Math.min(999, q || 1));
+    const 있던 = st.cart.find(it => it.품목코드 === o.품목코드);
+    if(있던){ 있던.수량 = Math.min(999, 있던.수량 + q); 있던.금액 = 있던.판매가 * 있던.수량; }
+    else st.cart.push({ 품목코드: o.품목코드, 상품명: g.이름, 옵션글: o.옵션, 제조사: 회사(o.제조사), 이름: g.이름, 옵션: {}, 메모: '', 수량: q, 판매가: o.판매가, 금액: o.판매가 * q });
+    renderCart(); steps(); render(); 합계그리기();
+    window.토스트 && 토스트('주문 목록에 담았어요');
+  }
+  function 합계그리기(){
+    const box = $('f-sum'); if(!box) return;
+    const tot = st.cart.reduce((s, it) => s + it.금액, 0);
+    box.innerHTML = `<p class="h">주문 목록 · 부가세 별도</p><p class="t">${st.cart.length ? st.cart.length + '개 · ' + won(tot) : '아직 없어요'}</p>` +
+      st.cart.slice(-6).map(it => `<div class="l"><span>${esc(it.이름)} ${esc(일반(it) ? it.옵션글 : mm(it.가로) + '×' + mm(it.세로))}${it.수량 > 1 ? ' ×' + it.수량 : ''}</span><span>${won(it.금액)}</span></div>`).join('') +
+      (st.cart.length > 6 ? `<p class="e" style="margin-top:6px">외 ${st.cart.length - 6}개</p>` : '') +
+      (st.cart.length ? `<button type="button" class="btn" data-f="tocart">주문 목록 보기 · 견적서 · 주문</button>` : `<p class="e">여기서 담은 상품도 계산·주문의 주문 목록에 같이 들어가요.</p>`);
+  }
+  window.상품찾기합계 = 합계그리기;
+
+  // ── 1. 전체 상품 검색 ──
+  const 낱말 = s => String(s || '').toLowerCase().replace(/[×*]/g, 'x').replace(/\s+/g, '');
+  function 맞음(g, ws){
+    const 글 = 낱말(g.이름 + ' ' + 상품제조사(g) + ' ' + g.분류 + ' ' + g.옵션.map(o => o.옵션).join(' '));
+    return ws.every(w => 글.includes(w));
+  }
+  function 강조(s, ws){
+    let out = esc(s);
+    ws.filter(w => w.length >= 1).forEach(w => { const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'); out = out.replace(re, '<mark>$1</mark>'); });
+    return out;
+  }
+  function 범위(g){ const ps = g.옵션.map(o => o.판매가); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? won(a) : won(a) + ' ~ ' + won(b); }
+  async function 전체그리기(){
+    const list = $('f-list');
+    if(!F.goods && !F.err){ list.innerHTML = '<p class="floading">상품 목록을 불러오는 중…</p>'; await 상품받기(); }
+    if(F.err && !F.goods){ list.innerHTML = `<div class="err-box">${esc(F.err)}</div>`; $('f-cats').innerHTML = ''; return; }
+    const ws = F.q.split(/\s+/).map(낱말).filter(Boolean);
+    const 찾은 = F.goods.filter(g => !ws.length || 맞음(g, ws));
+    // 분류 칩 (검색 결과 안에서 개수)
+    const 수 = {}; 찾은.forEach(g => 수[g.분류] = (수[g.분류] || 0) + 1);
+    const cats = $('f-cats'); cats.innerHTML = '';
+    if(F.cat !== '전체' && !수[F.cat]) F.cat = '전체';
+    const 칩 = (이름, n) => { const b = chip('', F.cat === 이름, () => { F.cat = 이름; 전체그리기(); }); b.innerHTML = esc(이름) + `<span class="n">${n}</span>`; cats.appendChild(b); };
+    칩('전체', 찾은.length);
+    분류순서.filter(c => 수[c]).forEach(c => 칩(c, 수[c]));
+    const 보일 = 찾은.filter(g => F.cat === '전체' || g.분류 === F.cat);
+    // 주문제작 제품에서도 찾기 (제품 이름·옵션 선택값)
+    const 주문제작 = ws.length ? st.products.filter(p => { const 글 = 낱말(p.제품키 + ' ' + 분류보기(p.분류) + ' ' + modelName(p) + ' ' + (p.옵션 || []).map(o => o.이름 + ' ' + (o.선택값 || []).join(' ')).join(' ')); return ws.every(w => 글.includes(w)); }) : [];
+    let html = `<p class="fcnt">${ws.length ? '‘' + esc(F.q) + '’ ' : ''}<b>상품 ${보일.length}개</b>${주문제작.length ? ' · 주문제작 ' + 주문제작.length + '개' : ''}</p>`;
+    if(!보일.length && !주문제작.length) html += '<p class="empty" style="padding:14px 0">찾는 상품이 없어요. 다른 낱말로 찾아보세요.</p>';
+    보일.slice(0, 80).forEach(g => {
+      const 열림 = F.open.has(g.코드) || (보일.length === 1);
+      const 단일 = g.옵션.length === 1 && !g.옵션[0].옵션;
+      html += `<div class="fitem"><button type="button" class="top" data-f="toggle" data-c="${esc(g.코드)}" aria-expanded="${열림}"><span class="nm">${강조(g.이름, ws)}</span><span class="ftag">${esc(상품제조사(g) || '방사몰')}</span><span class="pr">${범위(g)} <span style="color:var(--muted);font-weight:400">${열림 ? '⌃' : '⌄'}</span></span>` +
+        `<span class="meta">${단일 ? '옵션 없음' : g.옵션.length + '개 옵션 · ' + 강조(g.옵션.slice(0, 3).map(o => o.옵션).join(' / ') + (g.옵션.length > 3 ? ' …' : ''), ws)}</span></button>`;
+      if(열림) html += '<div class="fopts">' + g.옵션.map(o => {
+        const q = F.qty[o.품목코드] || 1, 담김 = st.cart.some(it => it.품목코드 === o.품목코드);
+        return `<div class="orow"><span class="on">${단일 ? esc(g.이름) : 강조(o.옵션, ws)}</span><span class="op">${won(o.판매가)}</span>` +
+          `<span class="mini"><button type="button" data-f="q" data-d="-1" data-v="${o.품목코드}" aria-label="수량 줄이기">−</button><span>${q}</span><button type="button" data-f="q" data-d="1" data-v="${o.품목코드}" aria-label="수량 늘리기">+</button></span>` +
+          `<button type="button" class="put${담김 ? ' done' : ''}" data-f="put" data-c="${esc(g.코드)}" data-v="${o.품목코드}">${담김 ? '더 담기' : '담기'}</button></div>`;
+      }).join('') + '</div>';
+      html += '</div>';
+    });
+    if(보일.length > 80) html += `<p class="fnote">${보일.length - 80}개 더 있어요. 낱말을 더 넣어 좁혀 주세요.</p>`;
+    if(주문제작.length){
+      html += `<div class="fitem custom"><div class="top"><span class="nm">주문제작 제품</span><span class="ftag" style="background:#FFF1B8">치수 넣고 계산</span><span class="meta">치수에 따라 값이 달라져 계산·주문에서 계산해요.</span></div><div class="fgo">` +
+        주문제작.slice(0, 12).map(p => `<button type="button" class="put" data-f="calc" data-k="${esc(p.제품키)}">${esc(분류보기(p.분류) + ' · ' + modelName(p))} →</button>`).join('') + '</div></div>';
+    }
+    list.innerHTML = html;
+  }
+  let 검색시계 = null;
+  $('f-q').addEventListener('input', e => { F.q = e.target.value.trim(); $('f-x').hidden = !F.q; F.open.clear(); clearTimeout(검색시계); 검색시계 = setTimeout(전체그리기, 120); });
+  $('f-x').addEventListener('click', () => { $('f-q').value = ''; F.q = ''; $('f-x').hidden = true; F.open.clear(); 전체그리기(); $('f-q').focus(); });
+
+  // ── 2. 방충망 망 단가 ──
+  // 망 원단 상품의 옵션 글자에서 망종류·제조사·굵기·메쉬·폭을 읽음 (예: 스텐0.18 '신일/24x24/24인치--610mm')
+  function 망줄들(){
+    const out = [];
+    (F.goods || []).filter(g => g.분류 === '망 원단').forEach(g => g.옵션.forEach(o => {
+      const n = g.이름, op = o.옵션, 칸 = op.split('/');
+      let 종류 = /^블랙스텐/.test(n) ? '블랙스텐' : /^스텐/.test(n) ? '스텐' : /^알루미늄/.test(n) ? '알루미늄' : /방진망/.test(n) ? '방진망' : /발수|항균/.test(n) ? '발수·항균망' : /모노미세/.test(n) ? '모노미세망' : n;
+      const 굵 = (/(\d\.\d+)/.exec(n) || /(\d\.\d+)T/.exec(op) || [])[1] || '';
+      const mx = /(\d{2})\s*[x×]\s*(\d{2})/i.exec(op), mn = /(\d{2,3})메쉬/.exec(op);
+      const 메쉬 = mx ? mx[1] + '×' + mx[2] : mn ? mn[1] + '메쉬' : '';
+      const 인치 = (/(\d{2})인치/.exec(op) || [])[1] || '';
+      const 폭 = +((/(\d{3,4})\s*(?:mm)?\s*$/.exec(op) || /(\d{3,4})mm/.exec(op) || [])[1] || 0);
+      const 특 = /특대/.test(op) ? ' 특대' : '';
+      out.push({ g, o, 종류, 제조사: 회사(o.제조사) || 상품제조사(g), 굵기: 굵, 메쉬, 폭, 폭글: (인치 ? 인치 + '인치 · ' : '') + (폭 ? mm(폭) + 'mm' : op) + 특 });
+    }));
+    return out;
+  }
+  const 종류순 = ['스텐','블랙스텐','알루미늄','모노미세망','발수·항균망','방진망'];
+  async function 망그리기(){
+    const box = $('f-mesh');
+    if(!F.goods && !F.err){ box.innerHTML = '<p class="floading">망 단가를 불러오는 중…</p>'; await 상품받기(); }
+    if(!F.goods){ box.innerHTML = `<div class="err-box">${esc(F.err)}</div>`; return; }
+    const all = 망줄들(), M = F.mesh;
+    const 값들 = (l, k) => [...new Set(l.map(x => x[k]).filter(Boolean))];
+    const 종류들 = 값들(all, '종류').sort((a, b) => (종류순.indexOf(a) + 1 || 99) - (종류순.indexOf(b) + 1 || 99));
+    if(!종류들.includes(M.종류)) M.종류 = 종류들[0];
+    const l1 = all.filter(x => x.종류 === M.종류);
+    const 회사들 = 값들(l1, '제조사');
+    if(M.회사 && !회사들.includes(M.회사)) M.회사 = '';
+    const l2 = l1.filter(x => !M.회사 || x.제조사 === M.회사);
+    const 굵기들 = 값들(l2, '굵기').sort();
+    if(굵기들.length && !굵기들.includes(M.굵기)) M.굵기 = 굵기들.includes('0.18') ? '0.18' : 굵기들[0];
+    if(!굵기들.length) M.굵기 = '';
+    const l3 = l2.filter(x => !M.굵기 || x.굵기 === M.굵기);
+    const 메쉬들 = 값들(l3, '메쉬').sort((a, b) => parseInt(a) - parseInt(b));
+    if(메쉬들.length && !메쉬들.includes(M.메쉬)) M.메쉬 = 메쉬들[0];
+    if(!메쉬들.length) M.메쉬 = '';
+    const l4 = l3.filter(x => !M.메쉬 || x.메쉬 === M.메쉬);
+    const 칩줄 = (이름, 작은, 목록, 지금, k, 고를수, 전체글) => {
+      let h = `<div class="frow"><div class="fl">${이름}${작은 ? '<small>' + 작은 + '</small>' : ''}</div><div class="chips sm">`;
+      if(전체글) h += `<button type="button" class="chip" data-f="mesh" data-k="${k}" data-v="" aria-pressed="${!지금}">${전체글}</button>`;
+      h += 목록.map(v => { const 됨 = !고를수 || 고를수.includes(v); return `<button type="button" class="chip${됨 ? '' : ' off'}" data-f="mesh" data-k="${k}" data-v="${esc(v)}" aria-pressed="${v === 지금}"${됨 ? '' : ' disabled'}>${esc(v)}</button>`; }).join('');
+      return h + '</div></div>';
+    };
+    let html = 칩줄('① 망종류', '', 종류들, M.종류, '종류');
+    html += 칩줄('② 제조사', '', 회사들, M.회사, '회사', null, 회사들.length > 1 ? '전체 비교' : '');
+    if(값들(l1, '굵기').length) html += 칩줄('③ 굵기', '선 두께', 값들(l1, '굵기').sort(), M.굵기, '굵기', 굵기들);
+    if(값들(l2, '메쉬').length) html += 칩줄('④ 메쉬', '1인치 칸 수', 값들(l2, '메쉬').sort((a, b) => parseInt(a) - parseInt(b)), M.메쉬, '메쉬', 메쉬들);
+    // 폭별 표: 줄 = 폭, 칸 = 제조사
+    const 칸들 = M.회사 ? [M.회사] : 값들(l4, '제조사');
+    const 폭들 = [...new Map(l4.map(x => [x.폭글, x])).values()].sort((a, b) => a.폭 - b.폭);
+    html += `<p class="fcnt" style="margin-top:22px"><b>${esc([M.종류, M.굵기, M.메쉬].filter(Boolean).join(' · '))}</b> 폭별 판매가 (부가세 별도)</p>`;
+    html += '<div class="ptw"><table class="pt"><tr><th>폭</th>' + 칸들.map(c => `<th><span class="pc">${esc(c)}</span><span class="mo">${esc(c.replace(/와이어크로스$|대현상공$/, ''))}</span></th>`).join('') + '</tr>';
+    폭들.forEach(f => {
+      const 값 = 칸들.map(c => l4.find(x => x.폭글 === f.폭글 && x.제조사 === c));
+      const 있는 = 값.filter(Boolean).map(x => x.o.판매가), lo = Math.min(...있는);
+      html += `<tr><td>${esc(f.폭글)}</td>` + 값.map(x => {
+        if(!x) return '<td class="none">없음</td>';
+        const 최저 = 칸들.length > 1 && 있는.length > 1 && x.o.판매가 === lo;
+        return `<td class="${최저 ? 'best' : ''}"><span class="bp">${won(x.o.판매가)}</span>${!최저 && 있는.length > 1 ? `<span class="diff">+${mm(x.o.판매가 - lo)}원</span>` : ''}<button type="button" class="put" data-f="put" data-c="${esc(x.g.코드)}" data-v="${x.o.품목코드}">담기</button></td>`;
+      }).join('') + '</tr>';
+    });
+    html += '</table></div><p class="fnote">· 같은 굵기·메쉬·폭은 제조사끼리 한 줄에 놓아 바로 비교돼요. 제조사를 하나만 고르면 그 회사 값만 보여요.<br>· 값은 방사몰 상품 판매가(부가세 별도)예요. 담기를 누르면 주문 목록에 1개 들어가요.</p>';
+    box.innerHTML = html;
+  }
+
+  // ── 3. 제조사 가격 비교 (주문제작) ──
+  // 줄 = 같은 규격, 칸 = 제조사. 각 칸 = [제품키, 옵션 덮어쓰기]
+  const 비교표 = {
+    '안전방범망': { 칸: [['제일','제일캐노피'], ['WATA','WATA대현상공'], ['메쉬원','메쉬원']], 줄: ['0.4-16','0.4-20','0.6-16','0.7-14'].map(s => ({ 이름: s.replace('-', 'T · ') + '메쉬', 칸: { 제일: ['안전방범망_제일_' + s], WATA: ['안전방범망_WATA_' + s], 메쉬원: ['안전방범망_메쉬원_' + s] } })) },
+    '롤방충망': { 칸: [['해피창','해피창'], ['아마존','아마존'], ['인익스','인익스']], 키: { 해피창: '롤방충망_해피창', 아마존: '롤방충망_아마존', 인익스: '롤방충망_인익스' }, 망옵션: true },
+    '자바라주름': { 칸: [['집앤존','집앤존'], ['신우건업','신우건업']], 줄: ['편개','양개'].map(f => ({ 이름: '기본 방충망 · ' + f, 칸: { 집앤존: ['자바라_집앤존_주름', {형태: f}], 신우건업: ['자바라_신우건업_기본망', {형태: f}] } })) },
+  };
+  // 옵션 기본값: 같게 맞출 프레임색상 + 흔히 쓰는 값, 없으면 첫 값
+  const 선호 = { 망색상: /블랙/, 조립선택: /미조립/, 타입: /4면스위치/, 종류: /내부/, 미세망추가: /없음/, 선택옵션: /없음/, '손잡이 잠금장치': /없음/, 감속기: /없음/, 'PJ(내부) 피스 타공': /없음/, 도어클로저커버: /없음/ };
+  function 기본옵션(p, 덮어){
+    const o = {};
+    (p.옵션 || []).forEach(d => {
+      if(d.입력 || !d.선택값 || !d.선택값.length) return;
+      const v = d.선택값, re = d.이름 === '프레임색상' ? new RegExp(F.cmp.frame) : 선호[d.이름];
+      o[d.이름] = (re && v.find(x => re.test(x))) || v[0];
+    });
+    Object.assign(o, 덮어 || {});
+    return o;
+  }
+  // 롤방충망: 망 옵션 이름이 회사마다 달라 '18메쉬' 같은 이름으로 줄을 맞춤
+  function 롤줄들(){
+    const 표 = 비교표['롤방충망'], 줄 = new Map();
+    표.칸.forEach(([k]) => {
+      const p = st.products.find(x => x.제품키 === 표.키[k]); if(!p) return;
+      const d = (p.옵션 || []).find(o => /^망(종류|선택)/.test(o.이름)); if(!d || !d.선택값) return;
+      d.선택값.forEach(v => {
+        const m = /(\d+)메쉬/.exec(v); if(!m) return;
+        const 덧 = (/\(([^)]+)\)/.exec(v) || [])[1] || (/하루살이/.test(v) ? '하루살이망' : '');
+        const 이름 = m[1] + '메쉬' + (덧 && 덧 !== '화이바' ? ' (' + 덧 + ')' : '');
+        if(!줄.has(이름)) 줄.set(이름, { 이름, n: +m[1], 칸: {} });
+        줄.get(이름).칸[k] = [표.키[k], { [d.이름]: v }];
+      });
+    });
+    return [...줄.values()].sort((a, b) => a.n - b.n || a.이름.localeCompare(b.이름));
+  }
+  async function 비교계산(){
+    const C = F.cmp, 표 = 비교표[C.p]; if(!표) return;
+    const w = +C.w, h = +C.h;
+    if(!(w > 0 && h > 0)){ F.cmpRes = { 안내: '가로·세로를 넣어 주세요.' }; 비교그리기(); return; }
+    const 줄 = 표.망옵션 ? 롤줄들() : 표.줄;
+    const 칸목록 = [];
+    줄.forEach((r, i) => 표.칸.forEach(([k]) => {
+      const c = r.칸[k]; if(!c) return;
+      const p = st.products.find(x => x.제품키 === c[0]); if(!p) return;
+      칸목록.push({ i, k, 제품키: c[0], 옵션: 기본옵션(p, c[1]) });
+    }));
+    const my = ++F.cmpSeq;
+    F.cmpRes = { 계산중: true, 줄 }; 비교그리기();
+    try{
+      const r = await ask({요청:'판매가', 품목: 칸목록.map(x => ({ 제품키: x.제품키, 가로: w, 세로: h, 옵션: x.옵션, 수량: C.q }))});
+      if(my !== F.cmpSeq) return;
+      칸목록.forEach((x, j) => x.r = (r.품목 || [])[j] || null);
+      F.cmpRes = { 줄, 칸목록, w, h, q: C.q };
+    }catch(e){ if(my === F.cmpSeq) F.cmpRes = { 안내: '연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요.' }; }
+    비교그리기();
+  }
+  const 상태글 = { '최소 미만': '너무 작아요', '최대 초과': '너무 커요', '제작 불가': '제작 불가', '사이즈 불가': '이 치수 불가' };
+  function 비교그리기(){
+    const C = F.cmp, box = $('f-cmp'), 표 = 비교표[C.p];
+    let html = `<div class="frow"><div class="fl">제품</div><div class="chips sm">` +
+      Object.keys(비교표).map(k => `<button type="button" class="chip" data-f="cp" data-v="${k}" aria-pressed="${k === C.p}">${k}</button>`).join('') +
+      `<button type="button" class="chip" data-f="tomesh">망 원단 →</button></div></div>`;
+    html += `<div class="frow"><div class="fl">치수</div><div class="fdim">
+      <label class="field"><p class="label">가로</p><input id="fc-w" inputmode="numeric" autocomplete="off" value="${esc(C.w)}" aria-label="가로 (mm)"><span class="unit">mm</span></label>
+      <label class="field"><p class="label">세로</p><input id="fc-h" inputmode="numeric" autocomplete="off" value="${esc(C.h)}" aria-label="세로 (mm)"><span class="unit">mm</span></label>
+      <div><p class="label">수량</p><div class="qty"><button type="button" data-f="cq" data-d="-1" aria-label="수량 줄이기">−</button><input id="fc-q" inputmode="numeric" value="${C.q}" aria-label="수량"><button type="button" data-f="cq" data-d="1" aria-label="수량 늘리기">+</button></div></div></div></div>`;
+    html += `<div class="frow" style="border-bottom:0"><div class="fl">프레임 색</div><div><div class="chips sm">` +
+      ['화이트','블랙'].map(v => `<button type="button" class="chip" data-f="cf" data-v="${v}" aria-pressed="${v === C.frame}">${v}</button>`).join('') +
+      `</div><p class="hint">제조사 모두 같은 색으로 계산해요. 나머지 옵션은 기본값(없음·미조립·4면스위치 등)으로 계산해요.</p></div></div>`;
+    const R = F.cmpRes;
+    if(!R) html += '';
+    else if(R.안내) html += `<p class="fnote" style="color:var(--warn)">${esc(R.안내)}</p>`;
+    else if(R.계산중) html += '<p class="floading">제조사별로 계산하는 중…</p>';
+    else {
+      html += `<p class="fcnt" style="margin-top:18px"><b>${esc(C.p)} ${mm(R.w)}×${mm(R.h)} · ${R.q}개</b> 제조사별 판매가 (부가세 별도)</p>`;
+      html += '<div class="ptw"><table class="pt"><tr><th>규격</th>' + 표.칸.map(([k, n]) => `<th><span class="pc">${esc(n)}</span><span class="mo">${esc(k)}</span></th>`).join('') + '</tr>';
+      R.줄.forEach((r, i) => {
+        const 칸 = 표.칸.map(([k]) => R.칸목록.find(x => x.i === i && x.k === k));
+        const ok = 칸.filter(x => x && x.r && x.r.상태 === 'ok').map(x => x.r.금액), lo = Math.min(...ok);
+        if(!칸.some(Boolean)) return;
+        html += `<tr><td>${esc(r.이름)}</td>` + 칸.map(x => {
+          if(!x) return '<td class="none"><span class="pc">이 규격 </span>없음</td>';
+          if(!x.r || x.r.상태 !== 'ok') return `<td class="none">${esc(상태글[x.r && x.r.상태] || '계산 안 됨')}</td>`;
+          const 최저 = ok.length > 1 && x.r.금액 === lo, j = R.칸목록.indexOf(x);
+          const 할인 = x.r.정가 > x.r.판매가 && x.r.할인 ? `<span class="diff"><span class="was">${won(x.r.정가 * R.q)}</span><span class="sale"><span class="pc">${할인글(x.r.할인, true)}</span><span class="mo">${할인글(x.r.할인)}</span></span></span>` : '';
+          return `<td class="cell${최저 ? ' best' : ''}" data-f="open" data-j="${j}" title="계산·주문에서 열기"><span class="bp">${won(x.r.금액)}</span>${!최저 && ok.length > 1 ? `<span class="diff">+${mm(x.r.금액 - lo)}원</span>` : ''}${할인}</td>`;
+        }).join('') + '</tr>';
+      });
+      html += '</table></div><p class="fnote">· 칸을 누르면 그 제품·치수·옵션 그대로 <b>계산·주문</b>에서 열려 옵션을 마저 고르고 담을 수 있어요.<br>· 제조사마다 따로 있는 옵션(비밀번호키, 미세망 추가 등)은 기본값으로 계산했어요.</p>';
+    }
+    box.innerHTML = html;
+    const 다시 = () => { clearTimeout(비교시계); 비교시계 = setTimeout(비교계산, 400); };
+    ['fc-w','fc-h'].forEach(id => $(id).addEventListener('input', e => { const v = digits(e.target); if(id === 'fc-w') C.w = v; else C.h = v; 다시(); }));
+    $('fc-q').addEventListener('input', e => { C.q = Math.max(1, Math.min(999, +digits(e.target) || 1)); 다시(); });
+  }
+  let 비교시계 = null;
+
+  // 계산·주문 화면에서 그 제품으로 열기 (치수·옵션 채움)
+  async function 계산으로열기(key, 옵션, w, h, q){
+    const p = st.products.find(x => x.제품키 === key); if(!p) return;
+    if(품절인가(key)){ 품절안내(); return; }
+    window.화면('calc');
+    st.editIdx = null;
+    st.cat = p.분류; renderCats();
+    st.mk = 제조사묶음[st.cat] ? ((지금표시(p) || {}).mk || null) : null; renderMakers();
+    const 짝 = 형태짝(key); st.형태 = 짝 ? 짝.형태 : null;
+    st.w = w ? String(w) : ''; st.h = h ? String(h) : ''; $('w').value = st.w; $('h').value = st.h; setQ(q || 1);
+    await pickModel(key, 옵션 || {});
+    steps(); render(); schedule();
+    setTimeout(() => $(st.w ? 'sec-opt' : 'sec-size').scrollIntoView({behavior:'smooth', block:'start'}), 120);
+  }
+
+  // ── 바꾸기 · 누르기 ──
+  function 모드(m){
+    F.mode = m;
+    document.querySelectorAll('#f-card .seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.fm === m)));
+    $('f-all').hidden = m !== 'all'; $('f-mesh').hidden = m !== 'mesh'; $('f-cmp').hidden = m !== 'cmp';
+    if(m === 'all') 전체그리기();
+    if(m === 'mesh') 망그리기();
+    if(m === 'cmp'){ 비교그리기(); if(!F.cmpRes) 비교계산(); }
+  }
+  document.querySelectorAll('#f-card .seg button').forEach(b => b.addEventListener('click', () => 모드(b.dataset.fm)));
+  $('v-find').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if(!b) return;
+    const f = b.dataset.f, 상품 = c => (F.goods || []).find(g => g.코드 === c);
+    if(f === 'toggle'){ const c = b.dataset.c; F.open.has(c) ? F.open.delete(c) : F.open.add(c); 전체그리기(); }
+    else if(f === 'q'){ const v = b.dataset.v; F.qty[v] = Math.max(1, Math.min(999, (F.qty[v] || 1) + +b.dataset.d)); 전체그리기(); }
+    else if(f === 'put'){ const g = 상품(b.dataset.c), o = g && g.옵션.find(x => x.품목코드 === b.dataset.v); if(o){ 담기(g, o, F.mode === 'all' ? F.qty[o.품목코드] || 1 : 1); F.qty[o.품목코드] = 1; if(F.mode === 'all') 전체그리기(); } }
+    else if(f === 'calc') 계산으로열기(b.dataset.k);
+    else if(f === 'mesh'){ F.mesh[b.dataset.k] = b.dataset.v; 망그리기(); }
+    else if(f === 'cp'){ F.cmp.p = b.dataset.v; F.cmpRes = null; 비교그리기(); 비교계산(); }
+    else if(f === 'cf'){ F.cmp.frame = b.dataset.v; 비교그리기(); 비교계산(); }
+    else if(f === 'cq'){ F.cmp.q = Math.max(1, Math.min(999, F.cmp.q + +b.dataset.d)); 비교그리기(); clearTimeout(비교시계); 비교시계 = setTimeout(비교계산, 300); }
+    else if(f === 'tomesh') 모드('mesh');
+    else if(f === 'open'){ const x = F.cmpRes && F.cmpRes.칸목록 && F.cmpRes.칸목록[+b.dataset.j]; if(x) 계산으로열기(x.제품키, x.옵션, F.cmpRes.w, F.cmpRes.h, F.cmpRes.q); }
+    else if(f === 'tocart'){ window.화면('calc'); setTimeout(() => { const el = $('sec-cart'); if(el && !el.hidden) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 80); }
+  });
+  window.상품찾기열기 = () => { 합계그리기(); 모드(F.mode); };
+})();
+
 </script>
 <div class="addr-layer" id="addrLayer" hidden><div class="addr-box" role="dialog" aria-label="주소 검색">
   <div class="addr-head"><span>주소 검색</span><button type="button" id="addrClose">닫기</button></div>
