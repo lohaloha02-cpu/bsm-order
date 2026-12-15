@@ -231,7 +231,7 @@
   .bar .btn{min-height:44px; margin-top:10px; width:100%}
   /* ── 방사몰계산기: 탭 · 견적 기록 · 내 주문 · 설정 · 내 고객 견적서 ── */
   .tabs{position:sticky; top:51px; z-index:4; background:var(--bg); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; max-width:1080px; margin:0 auto; padding:10px 14px 8px}
-  .tabs button{font:inherit; font-size:14px; font-weight:500; min-height:44px; border:0; border-radius:12px; background:#fff; color:var(--muted); cursor:pointer; box-shadow:inset 0 0 0 1px var(--line); white-space:nowrap}
+  .tabs button{font:inherit; font-size:14px; font-weight:500; min-height:44px; border:0; border-radius:12px; background:#FFF4C2; color:#3a3a3a; cursor:pointer; box-shadow:inset 0 0 0 1px #F2DD86; white-space:nowrap}
   .tabs button[aria-selected="true"]{background:var(--ink); color:var(--yellow); font-weight:700; box-shadow:none}
   @media (min-width:900px){ .tabs{top:57px} }
   .view{max-width:720px; margin:8px auto 0; display:grid; gap:14px}
@@ -267,6 +267,7 @@
   @media (min-width:600px){ .addr-layer{align-items:center} .addr-box{border-radius:18px} }
   .qin{width:100%; font:inherit; font-size:16px; padding:12px; border:1.5px solid transparent; border-radius:12px; background:var(--soft); color:var(--text)}
   .qin:focus{background:#fff; border-color:var(--ink); outline:none}
+  .qsub{font-size:12.5px; color:var(--muted); margin:6px 2px 0}
   .qlab{display:block; font-size:14px; font-weight:500; color:var(--muted); margin:14px 0 6px}
   .qgo{width:100%; margin-top:16px; font:inherit; font-size:16px; font-weight:700; min-height:52px; border:0; border-radius:12px; background:var(--ink); color:var(--yellow); cursor:pointer}
   .qgo.light{background:var(--yellow); color:var(--ink)}
@@ -594,8 +595,8 @@
         <label class="qlab" for="qS주소">주소</label><span class="addr-row"><input class="qin" id="qS주소" maxlength="120"><button type="button" class="addr-btn" data-addr="qS주소">주소 검색</button></span>
         <label class="qlab" for="qS업태">업태</label><input class="qin" id="qS업태" maxlength="40" placeholder="예: 건설업">
         <label class="qlab" for="qS종목">종목</label><input class="qin" id="qS종목" maxlength="60" placeholder="예: 방충망 시공">
-        <label class="qlab" for="qS계좌">입금 계좌 (부가세 포함 견적)</label><input class="qin" id="qS계좌" maxlength="60" placeholder="예: 신한 110-000-000000 (예금주 홍길동)">
-        <label class="qlab" for="qS계좌2">입금 계좌 (부가세 없이 견적 · 같으면 비워 두기)</label><input class="qin" id="qS계좌2" maxlength="60">
+        <label class="qlab" for="qS계좌">부가세 포함 입금 계좌 (견적서용)</label><input class="qin" id="qS계좌" maxlength="60" placeholder="예: 신한 110-000-000000 (예금주 홍길동)">
+        <label class="qlab" for="qS계좌2">부가세 미포함 입금 계좌 (견적서용)</label><input class="qin" id="qS계좌2" maxlength="60"><p class="qsub">위 계좌와 같으면 비워 두세요.</p>
       </div>
       <p class="step" style="margin-top:22px"><b>%</b>견적 기본값</p>
       <div class="set-grid">
@@ -2009,6 +2010,8 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   function 범위(g){ const ps = g.옵션.map(o => o.판매가); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? won(a) : won(a) + ' ~ ' + won(b); }
   async function 전체그리기(){
     const list = $('f-list');
+    // 검색어를 넣기 전에는 검색창 밑을 비워 둠 (12/15 전무님)
+    if(!F.q){ $('f-cats').innerHTML = ''; list.innerHTML = ''; if(!F.goods) 상품받기(); return; }
     if(!F.goods && !F.err){ list.innerHTML = '<p class="floading">상품 목록을 불러오는 중…</p>'; await 상품받기(); }
     if(F.err && !F.goods){ list.innerHTML = `<div class="err-box">${esc(F.err)}</div>`; $('f-cats').innerHTML = ''; return; }
     const ws = F.q.split(/\s+/).map(낱말).filter(Boolean);
