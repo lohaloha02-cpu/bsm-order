@@ -267,6 +267,7 @@
   @media (min-width:600px){ .addr-layer{align-items:center} .addr-box{border-radius:18px} }
   .qin{width:100%; font:inherit; font-size:16px; padding:12px; border:1.5px solid transparent; border-radius:12px; background:var(--soft); color:var(--text)}
   .qin:focus{background:#fff; border-color:var(--ink); outline:none}
+  .fhint{font-size:13.5px; color:var(--muted); margin:12px 2px 0; line-height:1.5}
   .qsub{font-size:12.5px; color:var(--muted); margin:6px 2px 0}
   .qlab{display:block; font-size:14px; font-weight:500; color:var(--muted); margin:14px 0 6px}
   .qgo{width:100%; margin-top:16px; font:inherit; font-size:16px; font-weight:700; min-height:52px; border:0; border-radius:12px; background:var(--ink); color:var(--yellow); cursor:pointer}
@@ -557,6 +558,7 @@
             <input id="f-q" type="search" autocomplete="off" placeholder="제품 이름·규격으로 찾기 (예: 풍지판, 모헤어, 24x24)" aria-label="상품 찾기">
             <button type="button" class="x" id="f-x" hidden>✕ 지우기</button>
           </div>
+          <p class="fhint" id="f-hint">주문제작 말고도 필요한 부자재·망·잠금장치가 방사몰에 있는지 바로 찾아보세요.</p>
           <div class="chips sm" id="f-cats" style="margin-top:12px" role="group" aria-label="분류"></div>
           <div id="f-list"></div>
         </div>
@@ -2011,6 +2013,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   async function 전체그리기(){
     const list = $('f-list');
     // 검색어를 넣기 전에는 검색창 밑을 비워 둠 (12/15 전무님)
+    $('f-hint').hidden = !!F.q;
     if(!F.q){ $('f-cats').innerHTML = ''; list.innerHTML = ''; if(!F.goods) 상품받기(); return; }
     if(!F.goods && !F.err){ list.innerHTML = '<p class="floading">상품 목록을 불러오는 중…</p>'; await 상품받기(); }
     if(F.err && !F.goods){ list.innerHTML = `<div class="err-box">${esc(F.err)}</div>`; $('f-cats').innerHTML = ''; return; }
