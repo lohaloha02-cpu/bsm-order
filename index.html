@@ -414,6 +414,25 @@
   .fsum .btn{width:100%; margin-top:14px; background:var(--yellow); color:var(--ink); min-height:46px}
   .fsum .e{font-size:13px; color:#a5a5a5; margin:0}
   .floading{padding:24px 0; text-align:center; color:var(--muted); font-size:14px}
+  .img-box{border:1px solid var(--line); border-radius:14px; padding:14px}
+  .img-box .qlab{margin:0 0 10px; font-weight:700}
+  .img-box .qlab span{font-weight:400; color:var(--muted); font-size:13px; margin-left:6px}
+  .img-prev{height:140px; border-radius:10px; background:var(--soft); display:flex; align-items:center; justify-content:center; overflow:hidden}
+  .img-prev img{max-width:100%; max-height:100%; object-fit:contain}
+  .img-prev span{color:var(--muted); font-size:14px}
+  .img-ex{margin:4px 0 14px; border:1px solid var(--line); border-radius:14px; background:#fff}
+  .img-ex summary{cursor:pointer; padding:14px 16px; font-size:16px; font-weight:700; color:#C2410C; list-style:none}
+  .img-ex summary::-webkit-details-marker{display:none}
+  .img-ex summary::after{content:' ▾'}
+  .img-ex[open] summary::after{content:' ▴'}
+  .img-ex img{display:block; width:100%; max-width:360px; height:auto; margin:0 auto; border:1px solid var(--line); border-radius:10px}
+  .img-ex .qsub{text-align:center; padding:0 14px 14px}
+  .img-ex .ex-cap{margin:4px 14px 8px; font-size:15px; font-weight:700; color:#3a3a3a; text-align:center}
+  .img-ex img + .ex-cap{margin-top:18px}
+  .img-prev.circle img{width:120px; height:120px; max-width:none; max-height:none; object-fit:cover; border-radius:50%; box-shadow:0 0 0 5px var(--yellow)}
+  .img-acts{display:flex; gap:8px; margin-top:10px}
+  .img-btn{flex:1; display:flex; align-items:center; justify-content:center; margin:0; cursor:pointer}
+  .img-del{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:12px; padding:0 16px; font:inherit; font-size:15px; cursor:pointer; min-height:48px}
 </style>
 </head>
 <body>
@@ -600,6 +619,18 @@
         <label class="qlab" for="qS계좌">부가세 포함 입금 계좌 (견적서용)</label><input class="qin" id="qS계좌" maxlength="60" placeholder="예: 신한 110-000-000000 (예금주 홍길동)">
         <label class="qlab" for="qS계좌2">부가세 미포함 입금 계좌 (견적서용)</label><input class="qin" id="qS계좌2" maxlength="60"><p class="qsub">위 계좌와 같으면 비워 두세요.</p>
       </div>
+      <p class="step" style="margin-top:22px"><b>★</b>견적서 맨 위에 넣을 로고 또는 사진</p>
+      <p class="vlead">하나만 올리면 내 고객에게 보내는 견적서 맨 위에 들어가요. 이 휴대폰에만 저장돼요.</p>
+      <div class="img-box"><div class="img-prev" id="lgPrev"><span>아직 없어요</span></div>
+        <div class="img-acts"><label class="qgo light img-btn">로고·사진 올리기<input type="file" accept="image/*" id="lgFile" hidden></label><button type="button" class="img-del" id="lgDel" hidden>지우기</button></div>
+        <p class="qlab">견적서에 넣는 모양</p>
+        <div class="qseg" id="lgShape" role="group" aria-label="견적서에 넣는 모양"><button type="button" class="chip" data-s="원">동그란 사진 + 상호</button><button type="button" class="chip" data-s="그대로">로고 그대로</button></div></div>
+      <details class="img-ex"><summary>견적서에 이렇게 들어가요 (예시 보기)</summary>
+        <p class="ex-cap">동그란 사진 + 상호</p>
+        <img src="guide/quote-example.png" alt="견적서 맨 위 가운데에 동그란 사진과 상호가 들어간 예시 견적서" loading="lazy" width="540" height="1098">
+        <p class="ex-cap">로고 그대로</p>
+        <img src="guide/quote-example-logo.png" alt="견적서 맨 위 왼쪽에 로고가 들어간 예시" loading="lazy" width="540" height="200">
+        <p class="qsub">예시 그림이에요. 실제 견적서에는 올린 그림이 들어가요.</p></details>
       <p class="step" style="margin-top:22px"><b>%</b>견적 기본값</p>
       <div class="set-grid">
         <label class="qlab" for="qSm">기본 마진율 (판매가 기준)</label>
@@ -1621,7 +1652,47 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     $('qRr').appendChild(b);
   });
   Array.from($('qSr').children).forEach(b => b.onclick = () => { 반올림 = Number(b.dataset.r); 반올림표시(); });
+  // ── 견적서 맨 위 로고·사진 ── 휴대폰에만 저장. 크기를 줄여서 보관
+  function 그림줄이기(file, 최대폭, 최대높이, 종류){
+    return new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onerror = no;
+      r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => {
+        const k = Math.min(1, 최대폭 / im.width, 최대높이 / im.height), w = Math.round(im.width * k), h = Math.round(im.height * k);
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+        if(종류 === 'image/jpeg'){ g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+        g.drawImage(im, 0, 0, w, h); ok(c.toDataURL(종류, 0.85)); }; im.src = r.result; };
+      r.readAsDataURL(file);
+    });
+  }
+  function 그림칸표시(){
+    [['lg','q_logo']].forEach(([id, k]) => {
+      const v = 보관.get(k), box = $(id + 'Prev');
+      box.innerHTML = v ? '<img alt="">' : '<span>아직 없어요</span>'; if(v) box.querySelector('img').src = v;
+      $(id + 'Del').hidden = !v;
+    });
+    const 모양 = 보관.get('q_logo_shape') || '그대로';
+    $('lgPrev').classList.toggle('circle', 모양 === '원' && !!보관.get('q_logo'));
+    Array.from($('lgShape').children).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === 모양)));
+  }
+  Array.from($('lgShape').children).forEach(b => b.onclick = () => { 보관.set('q_logo_shape', b.dataset.s); 그림칸표시(); });
+  [['lg','q_logo', 800, 800]].forEach(([id, k, mw, mh]) => {
+    $(id + 'File').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+      if(!/^image\//.test(f.type)){ 알림('그림 파일만 올릴 수 있어요'); return; }
+      const t = /jpe?g|heic|heif/i.test(f.type) ? 'image/jpeg' : 'image/png'; // 사진은 jpg로 가볍게, 로고는 투명 유지
+      try{ const d = await 그림줄이기(f, mw, mh, t); try{ localStorage.setItem('bsm_' + k, JSON.stringify(d)); }catch(ex){ 알림('휴대폰에 저장할 공간이 부족해요. 더 작은 그림으로 해 주세요'); return; }
+        보관.set('q_logo_shape', t === 'image/jpeg' ? '원' : '그대로'); 그림칸표시(); 알림('저장했어요. 견적서 맨 위에 들어가요'); }
+      catch(ex){ 알림('그림을 읽지 못했어요. 다른 그림으로 해 주세요'); }
+    });
+    $(id + 'Del').addEventListener('click', () => { try{ localStorage.removeItem('bsm_' + k); }catch(ex){} 그림칸표시(); 알림('지웠어요'); });
+  });
+  function 견적그림준비(){
+    const 읽기 = k => new Promise(ok => { const v = 보관.get(k); if(!v) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = v; });
+    return 읽기('q_logo').then(로고 => ({ 로고, 모양: 보관.get('q_logo_shape') || '그대로' }));
+  }
   function 설정채우기(){
+    그림칸표시();
     const s = 판매자(); 내칸.forEach(k => $('qS' + k).value = s[k] || '');
     $('qSm').value = 보관.get('q_margin_unit') === '원' ? '' : (보관.get('q_margin') || ''); 반올림표시(); $('set-err').hidden = true; 설치표시();
   }
@@ -1766,10 +1837,28 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
     x.fillStyle = 노랑; x.fillRect(0, 0, W, 14);
     let y = P + 20;
-    줄나눔(s.상호, 안 - 330, 38, 700).slice(0, 2).forEach((t, i) => 글(t, P, y + 44 + i * 46, 38, 700));
-    글('견적일  ' + o.날짜, W - P, y + 22, 24, 500, 회색, 'right');
-    글('No. ' + o.번호, W - P, y + 56, 22, 500, 회색, 'right');
-    y += 130;
+    if(o.로고 && o.모양 === '원'){ // 동그란 사진 + 상호, 가운데
+      const D = 220, cx = W / 2, cy = y + 14 + D / 2, im = o.로고, sq = Math.min(im.width, im.height);
+      글('견적일  ' + o.날짜, W - P, y + 22, 24, 500, 회색, 'right');
+      글('No. ' + o.번호, W - P, y + 56, 22, 500, 회색, 'right');
+      x.save(); x.beginPath(); x.arc(cx, cy, D / 2, 0, Math.PI * 2); x.closePath(); x.clip();
+      x.drawImage(im, (im.width - sq) / 2, (im.height - sq) / 2, sq, sq, cx - D / 2, cy - D / 2, D, D); x.restore();
+      x.beginPath(); x.arc(cx, cy, D / 2 + 4, 0, Math.PI * 2); x.strokeStyle = 노랑; x.lineWidth = 8; x.stroke();
+      y = cy + D / 2 + 26;
+      줄나눔(s.상호, 안 - 120, 42, 700).slice(0, 2).forEach((t, i) => 글(t, cx, y + 44 + i * 50, 42, 700, 검정, 'center'));
+      y += 44 + (Math.min(2, 줄나눔(s.상호, 안 - 120, 42, 700).length) - 1) * 50 + 110;
+    } else if(o.로고){ // 로고가 있으면 상호 글자 대신 로고만 (상호는 아래 공급자 칸에 있음)
+      const k = Math.min(420 / o.로고.width, 140 / o.로고.height), lw = o.로고.width * k, lh = o.로고.height * k, 가운데 = y + Math.max(lh, 80) / 2;
+      x.drawImage(o.로고, P, y + (Math.max(lh, 80) - lh) / 2, lw, lh);
+      글('견적일  ' + o.날짜, W - P, 가운데 - 6, 24, 500, 회색, 'right');
+      글('No. ' + o.번호, W - P, 가운데 + 28, 22, 500, 회색, 'right');
+      y += Math.max(lh, 80) + 76;
+    } else {
+      줄나눔(s.상호, 안 - 330, 38, 700).slice(0, 2).forEach((t, i) => 글(t, P, y + 44 + i * 46, 38, 700));
+      글('견적일  ' + o.날짜, W - P, y + 22, 24, 500, 회색, 'right');
+      글('No. ' + o.번호, W - P, y + 56, 22, 500, 회색, 'right');
+      y += 130;
+    }
     글('견 적 서', W / 2, y + 40, 72, 700, 검정, 'center'); y += 80;
     x.fillStyle = 검정; x.fillRect(W / 2 - 60, y, 120, 6); y += 60;
     글(o.고객 + ' 님 귀하', P, y + 40, 44, 700); y += 70;
@@ -1846,7 +1935,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     }catch(e){}
     견.from = rec;
     $('qMake').disabled = true; $('qMake').textContent = '만드는 중…';
-    글꼴준비().then(() => {
+    Promise.all([글꼴준비(), 견적그림준비()]).then(r => { Object.assign(o, r[1]);
       const cv = 그리기(o);
       견.파일 = '견적서_' + 고객.replace(/[\\/:*?"<>|\s]+/g, '') + '_' + 날짜 + '.png';
       cv.toBlob(blob => {
