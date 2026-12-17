@@ -414,6 +414,24 @@
   .fsum .btn{width:100%; margin-top:14px; background:var(--yellow); color:var(--ink); min-height:46px}
   .fsum .e{font-size:13px; color:#a5a5a5; margin:0}
   .floading{padding:24px 0; text-align:center; color:var(--muted); font-size:14px}
+
+  /* ── 큰 글자·큰 버튼, 치수 바로 밑 금액, 아래 문의 (12/17 전무님) ── */
+  :root{color-scheme:light}
+  .chip{font-size:16px; min-height:50px; padding:11px 17px}
+  .label{font-size:15px; color:#3a3a3a}
+  .step{font-size:19px}
+  .opt .label .need{font-size:15px}
+  .opt .label .dflt{font-size:13px; color:#1f7a3a; font-weight:500; margin-left:4px}
+  .dim-price{margin-top:14px; border-radius:14px; background:var(--ink); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .dim-price .l{font-size:15px; color:#d6d6d6}
+  .dim-price .v{font-size:30px; font-weight:700; color:var(--yellow); letter-spacing:-.5px}
+  .dim-price .s{flex:0 0 100%; font-size:13px; color:#bdbdbd}
+  .dim-price.wait{background:var(--soft); color:var(--muted)}
+  .dim-price.wait .l{color:var(--muted)}
+  .dim-price.bad{background:var(--orange)}
+  .dim-price.bad .l{color:#fff}
+  .chip small.plus{font-size:13px; font-weight:700; color:#C2410C; margin-left:5px}
+  .chip[aria-pressed="true"] small.plus{color:#FFB38A}
   .img-box{border:1px solid var(--line); border-radius:14px; padding:14px}
   .img-box .qlab{margin:0 0 10px; font-weight:700}
   .img-box .qlab span{font-weight:400; color:var(--muted); font-size:13px; margin-left:6px}
@@ -433,6 +451,15 @@
   .img-acts{display:flex; gap:8px; margin-top:10px}
   .img-btn{flex:1; display:flex; align-items:center; justify-content:center; margin:0; cursor:pointer}
   .img-del{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:12px; padding:0 16px; font:inherit; font-size:15px; cursor:pointer; min-height:48px}
+  .left-opts{font-size:14px; color:#ffd9cc; margin:10px 0 0}
+  .bar .left-opts{margin:6px 0 0; font-size:13px}
+  .btn.add.need-opt{background:#fff; color:var(--ink); box-shadow:inset 0 0 0 2px var(--yellow)}
+    .foot{max-width:1080px; margin:0 auto; padding:26px 18px 170px; text-align:center; color:var(--muted); font-size:14px; line-height:1.7}
+  .foot .fbtn{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:12px 0}
+  .foot a.b{display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 20px; border-radius:14px; font-weight:700; font-size:16px; text-decoration:none}
+  .foot a.kk{background:#FEE500; color:#191919}
+  .foot a.tel{background:var(--ink); color:var(--yellow)}
+  @media (min-width:900px){ .foot{padding-bottom:40px} }
 </style>
 </head>
 <body>
@@ -507,6 +534,7 @@
           <label class="field"><p class="label">세로</p>
             <input id="h" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="세로 (mm)"><span class="unit">mm</span></label>
         </div>
+        <div class="dim-price wait" id="dim-price" aria-live="polite"><span class="l">가로·세로를 넣으면 금액이 바로 나와요</span></div>
         <div class="sub">
           <p class="label">수량</p>
           <div class="qty">
@@ -644,6 +672,7 @@
     <button type="button" class="qgo line" id="set-out">이 휴대폰에서 로그아웃</button>
   </div>
 </main>
+<footer class="foot"><b>방사몰</b> · 방충망 시공 사업자 전용 도매몰<div class="fbtn"><a class="b kk" href="https://pf.kakao.com/_xbxkpCn" target="_blank" rel="noopener">카톡 채널 문의</a><a class="b tel" href="tel:01074278426">전화 문의 010-7427-8426</a></div>www.bangsamall.com</footer>
 
 <div class="bar" id="bar" aria-live="polite" hidden></div>
 <div class="qwrap" id="qWrap" hidden role="dialog" aria-modal="true" aria-labelledby="qTitle">
@@ -941,6 +970,7 @@ async function pickModel(key, 이전){
     if(이전) st.optDefs.forEach(o => { const v = 이전[o.이름]; if(v && (o.입력 || (o.선택값 || []).includes(v))) st.opt[o.이름] = v; });
     // 선택값이 하나뿐이면 미리 골라 둠
     st.optDefs.forEach(o => { if(!o.입력 && o.선택값 && o.선택값.length === 1) st.opt[o.이름] = o.선택값[0]; });
+    기본고르기();
     renderOpts(); schedule();
   }catch(e){
     if(st.key === key) $('opts').innerHTML = '<div class="err-box">옵션을 불러오지 못했습니다. 다시 골라 주세요.</div>';
@@ -1007,7 +1037,7 @@ function renderOpts(){
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
     lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
-    if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '*'; lab.append(s); }
+    if(!o.입력){ const s = document.createElement('span'); s.className = 'need'; s.textContent = st.opt[o.이름] ? '' : '* 골라 주세요'; lab.append(s); }
     else if(o.필수){ const s = document.createElement('span'); s.className = 'need'; s.textContent = 필수안내(o, st.opt[o.이름]); s.classList.toggle('ok', !!st.opt[o.이름] && !(o.이름 === '간격' && 간격불가())); lab.append(s); }
     else { const s = document.createElement('span'); s.textContent = '(선택 · 직접 입력)'; lab.append(s); }
     wrap.appendChild(lab);
@@ -1024,11 +1054,12 @@ function renderOpts(){
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
-      o.선택값.forEach(v => c.appendChild(chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); })));
+      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); }); b.dataset.v = v; c.appendChild(b); });
       wrap.appendChild(c);
     }
     (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
   });
+  차액표시();
 }
 
 // ── 2. 치수·수량 ──
@@ -1042,12 +1073,32 @@ $('qminus').addEventListener('click', () => setQ(st.q - 1));
 $('qplus').addEventListener('click', () => setQ(st.q + 1));
 
 // ── 가격 묻기 ──
+// 담기 전에 골라야 할 옵션 (금액은 첫 값 기준으로 먼저 보여 줌)
+function 안고른옵션(){
+  const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+  if(형태짝(st.key) && !st.형태) left.unshift('형태');
+  return left;
+}
+// 금액에 흔히 쓰는 기본값을 미리 골라 둠 (색상 화이트, 추가 옵션 없음, 편개, 틀 종류는 고른 제조사대로)
+function 정한기본(o){
+  const v = o.선택값 || [];
+  if(/색상$/.test(o.이름) && o.이름 !== '망색상' && v.includes('화이트')) return '화이트';
+  if(v.includes('없음') && /^(선택옵션|미세망추가|도어클로저커버|감속기|펫도어|가로바 조정)$/.test(o.이름)) return '없음';
+  if(o.이름 === '형태' && v.includes('편개')) return '편개';
+  if(o.이름 === '종류' && st.key === '틀제작_AL·PVC') return v.find(x => st.mk === '에이치에스' ? /PVC/.test(x) : /알루미늄/.test(x)) || null;
+  return null;
+}
+function 기본고르기(){
+  st.optDefs.forEach(o => {
+    if(o.입력 || st.opt[o.이름] || !o.선택값) return;
+    const d = 정한기본(o); if(d) st.opt[o.이름] = d;
+  });
+  if(형태짝(st.key) && !st.형태) st.형태 = 형태짝(st.key).형태;
+}
 function missing(){
   if(!st.key) return '제품을 골라 주세요';
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
-  const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
-  if(형태짝(st.key) && !st.형태) left.unshift('형태');
-  if(left.length) return '옵션을 골라 주세요: ' + left.join(', ');
+  // 아직 안 고른 옵션이 있어도 금액은 먼저 보여 줌 (담기 전에만 고르게)
   const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
   if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
@@ -1091,7 +1142,7 @@ function schedule(){
 var 가격기억 = new Map();
 function 가격요청(){
   const 옵션 = {};
-  st.optDefs.forEach(o => { if(!o.입력 && st.opt[o.이름]) 옵션[o.이름] = st.opt[o.이름]; });
+  st.optDefs.forEach(o => { if(!o.입력 && (st.opt[o.이름] || (o.선택값 && o.선택값[0]))) 옵션[o.이름] = st.opt[o.이름] || o.선택값[0]; });
   return {요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q};
 }
 function 가격요청키(){ return JSON.stringify(가격요청()); }
@@ -1110,6 +1161,46 @@ async function quote(){
   render();
 }
 
+// 선택지 옆 추가금: 적어 둔 숫자가 아니라 서버 판매가로 그때그때 계산한 차이만 보여 줌
+// (지금 치수, 1개, 다른 옵션은 지금 고른 대로. 기본값(화이트·없음 등)보다 얼마나 더 붙는지)
+let 차액 = {}, 차액키 = '', 차액seq = 0;
+function 차액계산(){
+  if(st.phase !== 'done' || !st.result || st.result.상태 !== 'ok'){ if(st.phase !== 'loading' && 차액키){ 차액키 = ''; 차액seq++; 차액 = {}; 차액표시(); } return; }
+  const 지금 = 가격요청(); 지금.수량 = 1;
+  const 키 = JSON.stringify(지금); if(키 === 차액키) return;
+  차액키 = 키; const my = ++차액seq; 차액 = {}; 차액표시();
+  const 품목 = [], 뜻 = [];
+  st.optDefs.forEach(o => {
+    if(o.입력 || !o.선택값 || o.선택값.length < 2) return;
+    const 기 = 정한기본(o) || o.선택값[0];
+    const 넣기 = (v, 무엇) => { 품목.push({제품키:지금.제품키, 가로:지금.가로, 세로:지금.세로, 옵션:Object.assign({}, 지금.옵션, {[o.이름]:v}), 수량:1}); 뜻.push(무엇); };
+    넣기(기, {이름:o.이름, 기:true});
+    o.선택값.forEach(v => { if(v !== 기) 넣기(v, {이름:o.이름, v}); });
+  });
+  if(!품목.length) return;
+  ask({요청:'판매가', 품목}).then(r => {
+    if(my !== 차액seq || !r || r.상태 !== 'ok' || !Array.isArray(r.품목)) return;
+    const 기준 = {};
+    뜻.forEach((t, i) => { const x = r.품목[i]; if(t.기 && x && x.상태 === 'ok') 기준[t.이름] = x.판매가; });
+    const 새 = {};
+    뜻.forEach((t, i) => { const x = r.품목[i]; if(t.기 || !x || x.상태 !== 'ok' || !(t.이름 in 기준)) return; const d = x.판매가 - 기준[t.이름]; if(d) 새[t.이름 + '|' + t.v] = d; });
+    차액 = 새; 차액표시();
+  }).catch(() => {});
+}
+function 차액표시(){
+  document.querySelectorAll('#opts [role=group]').forEach(g => {
+    const n = g.getAttribute('aria-label');
+    g.querySelectorAll('button.chip').forEach(b => {
+      if(b.dataset.v == null) return;
+      const d = 차액[n + '|' + b.dataset.v];
+      let m = b.querySelector('small.plus');
+      if(!d){ if(m) m.remove(); return; }
+      if(!m){ m = document.createElement('small'); m.className = 'plus'; b.append(m); }
+      m.textContent = (d > 0 ? '+' : '−') + won(Math.abs(d));
+    });
+  });
+}
+
 const 상태문구 = {
   '최소 미만': '최소 크기보다 작습니다. 가로·세로를 늘려 주세요.',
   '최대 초과': '최대 크기를 넘었습니다. 가로·세로를 줄이거나 문의해 주세요.',
@@ -1120,6 +1211,22 @@ const 상태문구 = {
 };
 
 const 정가줄 = r => r.정가 > r.판매가 ? `<s class="was">${won(r.정가)}</s>` : '';
+// 가로·세로 칸 바로 밑에 금액
+function 치수금액(){
+  const el = $('dim-price'); if(!el) return; const r = st.result;
+  if(st.phase === 'done' && r && r.상태 === 'ok'){
+    const 남 = 안고른옵션();
+    el.className = 'dim-price';
+    el.innerHTML = `<span class="l">${r.수량 > 1 ? r.수량 + '개 금액' : '이 치수 금액'}</span><span class="v">${won(r.금액)}</span>` +
+      `<span class="s">${r.수량 > 1 ? '1개 ' + won(r.판매가) + ' · ' : ''}부가세 별도${남.length ? ' · 아래 옵션을 고르면 바뀔 수 있어요' : ''}</span>`;
+  }else if(st.phase === 'loading'){
+    el.className = 'dim-price wait'; el.innerHTML = '<span class="l">금액 계산 중…</span>';
+  }else if(r && r.상태 && r.상태 !== 'ok'){
+    el.className = 'dim-price bad'; el.innerHTML = `<span class="l">${esc(상태문구[r.상태] || '이 치수는 문의해 주세요.')}</span>`;
+  }else{
+    el.className = 'dim-price wait'; el.innerHTML = `<span class="l">${esc(st.needText && st.key && !/가로·세로/.test(st.needText) ? st.needText : '가로·세로를 넣으면 금액이 바로 나와요')}</span>`;
+  }
+}
 function render(){
   const p = st.products.find(x => x.제품키 === st.key);
   const r = st.result;
@@ -1138,16 +1245,19 @@ function render(){
   }else if(r && r.상태 === 'ok'){
     const d = r.단가계산치수;
     const grown = d && (d.가로 != st.w || d.세로 != st.h);
+    const 남 = 안고른옵션();
+    const 담기단추 = 남.length ? `<p class="left-opts">담기 전에 골라 주세요: ${esc(남.join(', '))}</p><button type="button" class="btn add need-opt" data-act="goopt">옵션 고르고 담기</button>`
+      : `<button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     body = `
       <div class="price-row"><span>1개 판매가</span><strong>${정가줄(r)}${won(r.판매가)}</strong></div>
       <div class="price-row"><span>수량</span><strong>${r.수량}개</strong></div>
       <div class="price-row total"><span>금액</span><strong>${won(r.금액)}</strong></div>
       ${grown ? `<p class="meta">단가 기준 치수 ${mm(d.가로)} × ${mm(d.세로)} mm (실측 옵션 반영)</p>` : ''}
       ${r.적용일 ? `<p class="meta">가격 기준일 ${esc(r.적용일)}</p>` : ''}
-      <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
+      ${담기단추}`;
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
       <div class="sub2">1개 ${정가줄(r)}${won(r.판매가)}${r.정가 > r.판매가 && r.할인 ? ' · ' + 할인글(r.할인, true) : ''}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
-      <button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
+      ${담기단추}`;
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
     if(r.안내) t += ' (' + r.안내 + ')';
@@ -1167,6 +1277,7 @@ function render(){
       ${회원화면 && !st.shipOpen ? '<button type="button" class="btn add" data-act="goquote">견적서 만들기</button>' : '<button type="button" class="btn add" data-act="goship">배송지 입력</button>'}`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
+  치수금액(); 차액계산();
   renderSame();
 }
 
@@ -1181,6 +1292,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
   if(act === 'add') addToCart();
+  else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group]')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); }
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'goquote') $('qOpenBtn').click();
   else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); if(st.editIdx != null) st.editIdx = null; renderCart(); steps(); render(); }
@@ -1195,6 +1307,7 @@ document.addEventListener('click', e => {
 });
 function addToCart(stay){
   const r = st.result; if(!r || r.상태 !== 'ok') return;
+  if(안고른옵션().length) return;
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
   st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
@@ -1662,7 +1775,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     $('qRr').appendChild(b);
   });
   Array.from($('qSr').children).forEach(b => b.onclick = () => { 반올림 = Number(b.dataset.r); 반올림표시(); });
-  // ── 견적서 맨 위 로고·사진 ── 휴대폰에만 저장. 크기를 줄여서 보관
+  // ── 견적서 로고·사진 ── 휴대폰에만 저장. 크기를 줄여서 보관
   function 그림줄이기(file, 최대폭, 최대높이, 종류){
     return new Promise((ok, no) => {
       const r = new FileReader();
