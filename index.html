@@ -2071,6 +2071,9 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         if(!blob){ $('qErr').textContent = '이미지를 만들지 못했어요. 다시 눌러 주세요.'; $('qErr').hidden = false; return; }
         if(견.url) URL.revokeObjectURL(견.url);
         견.blob = blob; 견.url = URL.createObjectURL(blob); $('qImg').src = 견.url;
+        // 공유할 때 함께 가는 글: 입금 계좌 + 합계 (계좌가 없으면 "견적서")
+        const 계좌줄 = String(o.계좌 || '').replace(/\s+/g, ' ').trim();
+        견.공유글 = 계좌줄 ? '입금 계좌: ' + 계좌줄 + ' / ' + won(o.합계) : '견적서';
         $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.qsheet').scrollTop = 0;
       }, 'image/png');
     });
@@ -2080,7 +2083,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); } };
   $('qShare').onclick = () => { if(!견.blob) return; let f = null;
     try{ f = new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){}
-    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], title:'견적서'}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 견.공유글 || '견적서'}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
 
   // ── 견적 기록 ──
