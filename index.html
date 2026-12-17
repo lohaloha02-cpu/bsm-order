@@ -712,7 +712,7 @@
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
       <button class="qgo qorder" id="qOrder" type="button">이 품목으로 방사몰에 주문하기</button>
-      <button class="qback" id="qBack" type="button">← 다시 고치기</button>
+      <button class="qgo line" id="qBack" type="button">견적서 수정</button>
       <p class="qnote">견적 기록에 저장됐어요. 저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
     </div>
   </div>
@@ -1692,7 +1692,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 내칸 = ['상호','번호','대표','연락처','주소','업태','종목','계좌','계좌2'];
   const 견 = { 부가: 보관.get('q_vat') === '없이' ? '없이' : '포함', blob: null, url: '', 파일: '', items: [], from: null };
   window.토스트 = t => 알림(t);
-  function 알림(t){ const el = $('qToast'); el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); }
+  function 알림(t, ms){ const el = $('qToast'); el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, ms || 2400); }
   const 판매자 = () => 보관.get('seller') || {};
   const 정보다참 = s => !!(s.상호 && s.대표 && 숫(s.번호).toString().length === 10);
 
@@ -1928,6 +1928,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     부가표시(); 반올림표시(); 줄그리기(rec ? rec.품목.map(x => x.내단가) : null); 방식표시(); 판매자줄();
     참고마진불러오기().then(참고줄, () => {});
     $('qErr').hidden = true; $('qForm').hidden = false; $('qOut').hidden = true; $('qWrap').hidden = false;
+    if(rec){ 견.보기만 = true; $('qMake').click(); return; }   // 견적 기록 '다시 보기': 저장된 내용으로 바로 견적서 그림을 만듦 (기록은 그대로)
     if(!$('qName').value) setTimeout(() => $('qName').focus(), 60);
   }
   function 닫기(){ $('qWrap').hidden = true; }
@@ -2041,6 +2042,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
 
   $('qMake').onclick = () => {
+    const 보기만 = !!견.보기만; 견.보기만 = false;
     const 고객 = $('qName').value.trim(), s = 판매자();
     const 품 = 견.items.map((it, i) => { const q = 숫($('qQ' + i).value), p = 숫($('qP' + i).value);
       return { 품명: it.이름, 규격: 일반(it) ? it.옵션글 || '' : 쉼(it.가로) + ' × ' + 쉼(it.세로) + ' mm', 옵션: 견적색상(it), 수량: q, 단가: p, 금액: q * p }; });
@@ -2048,20 +2050,20 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       : !정보다참(s) ? '설정에서 내 사업자 정보(상호·사업자등록번호·대표자)를 먼저 넣어 주세요.' : '';
     if(오류){ $('qErr').textContent = 오류; $('qErr').hidden = false; return; }
     $('qErr').hidden = true;
-    const t = new Date(), 날짜 = t.getFullYear() + '-' + 두(t.getMonth() + 1) + '-' + 두(t.getDate());
+    const t = new Date(), 날짜 = 보기만 && 견.from && 견.from.날짜 ? 견.from.날짜 : t.getFullYear() + '-' + 두(t.getMonth() + 1) + '-' + 두(t.getDate());   // 다시 보기는 처음 만든 날짜 그대로
     const 공급 = 품.reduce((a, x) => a + x.금액, 0), 없이 = 견.부가 === '없이', 부 = 없이 ? 0 : Math.round(공급 * 0.1);
     const o = { 사업자: s, 고객, 날짜, 번호: 견.from ? 견.from.번호 : 'Q' + 날짜.replace(/-/g, '') + '-' + 두(t.getHours()) + 두(t.getMinutes()) + 두(t.getSeconds()),
       품목: 품, 공급, 부가세: 부, 합계: 공급 + 부, 없이, 계좌: 없이 ? (s.계좌2 || s.계좌) : s.계좌, 비고: $('qMemo').value.trim() };
     // 견적 기록에 저장 (같은 번호면 고침)
     const rec = { 번호: o.번호, 날짜, 고객, 비고: o.비고, 부가: 견.부가, 방식: 견방식, 마진: !직접방식() && $('qMargin').value ? String(마진읽기('qMargin')) : '', 합계: o.합계,
       품목: 견.items.map((it, i) => ({ 품목코드: it.품목코드, 옵션글: it.옵션글, 상품명: it.상품명, 제품키: it.제품키, 이름: it.이름, 가로: it.가로, 세로: it.세로, 옵션: it.옵션 || {}, 메모: it.메모 || '', 수량: 품[i].수량, 판매가: it.판매가, 금액: it.금액 / it.수량 * 품[i].수량, 내단가: 품[i].단가 })) };
-    const 기록 = (보관.get('quotes') || []).filter(x => x.번호 !== rec.번호); 기록.unshift(rec); 보관.set('quotes', 기록.slice(0, 100));
-    try{
+    if(!보기만){ const 기록 = (보관.get('quotes') || []).filter(x => x.번호 !== rec.번호); 기록.unshift(rec); 보관.set('quotes', 기록.slice(0, 100)); }
+    if(!보기만) try{
       const 대기 = 보관.get('qlog') || [];
       대기.push({ 번호: rec.번호, t: Date.now(), 방식: 견방식, 부가: 견.부가, 품목: 견.items.map((it, i) => ({ 제품키: 일반(it) ? '일반상품_' + it.품목코드 : it.제품키, 가로: it.가로 || 0, 세로: it.세로, 옵션: it.옵션 || {}, 수량: 품[i].수량, 방사몰가: Math.round(매입단가(it)), 내판매가: 품[i].단가 })) });
       보관.set('qlog', 대기.slice(-30)); 견적기록보내기();
     }catch(e){}
-    견.from = rec;
+    if(!보기만) 견.from = rec;
     $('qMake').disabled = true; $('qMake').textContent = '만드는 중…';
     Promise.all([글꼴준비(), 견적그림준비()]).then(r => { Object.assign(o, r[1]);
       const cv = 그리기(o);
@@ -2078,12 +2080,28 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
       }, 'image/png');
     });
   };
-  $('qSave').onclick = () => { if(!견.blob) return;
+  // 아이폰·아이패드: 내려받기는 '파일' 화면으로 가서, 공유 메뉴('이미지 저장')를 바로 띄움
+  const 견적파일 = () => { try{ return new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){ return null; } };
+  // 공유 글을 클립보드에 미리 복사 (아이폰 문자는 이미지와 함께 보낸 글을 빼먹어서, 붙여 넣을 수 있게)
+  function 글복사(t){
+    try{ const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.position = 'fixed'; x.style.opacity = '0';
+      document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length); const ok = document.execCommand('copy'); x.remove(); if(ok) return true; }catch(e){}
+    try{ if(navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); return true; }catch(e){ return false; }
+  }
+  function 내려받기(){
     try{ const a = document.createElement('a'); a.href = 견.url; a.download = 견.파일; document.body.appendChild(a); a.click(); a.remove(); 알림('이미지를 저장했어요 (안 되면 이미지를 길게 눌러 저장)'); }
-    catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); } };
-  $('qShare').onclick = () => { if(!견.blob) return; let f = null;
-    try{ f = new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){}
-    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 견.공유글 || '견적서'}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+    catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); }
+  }
+  $('qSave').onclick = () => { if(!견.blob) return;
+    const f = 아이폰 ? 견적파일() : null;
+    if(f && navigator.canShare && navigator.canShare({files:[f]})){
+      navigator.share({files:[f]}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); });
+      return;
+    }
+    내려받기(); };
+  $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일(), 글 = 견.공유글 || '견적서';
+    const 복사됨 = 아이폰 && 글 !== '견적서' && 글복사(글);
+    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 글}).then(() => { if(복사됨) 알림('계좌·금액 글을 복사해 뒀어요. 문자에 글이 안 갔으면 붙여 넣기 하세요', 6000); }, e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
 
   // ── 견적 기록 ──
