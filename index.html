@@ -460,6 +460,11 @@
   .foot a.kk{background:#FEE500; color:#191919}
   .foot a.tel{background:var(--ink); color:var(--yellow)}
   @media (min-width:900px){ .foot{padding-bottom:40px} }
+  /* 견적서 고객 칸: 한눈에 보이게 (12/17 전무님) */
+  .qlab.qlab-cust{font-size:17px; font-weight:700; color:var(--ink); margin:18px 0 8px}
+  .qin.qin-cust{font-size:18px; min-height:56px; padding:14px; background:#fff; border:2px solid var(--ink); box-shadow:0 0 0 4px rgba(255,212,47,.45)}
+  .qin.qin-cust::placeholder{color:#6b6b6b; opacity:1}
+  .qin.qin-cust:focus{border-color:var(--ink); box-shadow:0 0 0 4px var(--yellow)}
 </style>
 </head>
 <body>
@@ -680,8 +685,8 @@
     <div class="qhead"><h2 id="qTitle">내 고객 견적서</h2><button class="qx" id="qClose" type="button" aria-label="닫기">✕</button></div>
     <div id="qForm">
       <p class="qinfo">내 사업자 이름으로 견적서를 만들어요. 방사몰 가격과 마진은 견적서에 나오지 않아요.</p>
-      <label class="qlab" for="qName">고객성함 또는 휴대폰번호</label>
-      <input class="qin" id="qName" placeholder="예: 홍길동 또는 010-1234-5678" autocomplete="off" maxlength="30">
+      <label class="qlab qlab-cust" for="qName">고객성함 또는 휴대폰번호</label>
+      <input class="qin qin-cust" id="qName" placeholder="예: 홍길동 또는 010-1234-5678" autocomplete="off" maxlength="30">
       <section class="pset" id="qPset">
         <h3><i>₩</i>판매가 설정</h3>
         <p class="lead" id="qMlead"></p>
