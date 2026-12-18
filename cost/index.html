@@ -802,7 +802,7 @@
       if (h.입력) { 입력칸(h, 도면 && 실측번호(h.이름) ? 줄 : null); return; }
       var n = h.이름, vals = h.값;
       // 롤방충망 '스위치(버튼)'은 타입이 4면스위치일 때만 (12/18 전무님, 가격 영향 없음)
-      if (n === '스위치(버튼)' && !/4면스위치/.test(상태.선택['타입'] || '')) { delete 상태.선택[n]; return; }
+      if (n === '스위치(버튼)' && !스위치보임()) { delete 상태.선택[n]; return; }
       if (상태.선택[n] === undefined || vals.indexOf(상태.선택[n]) < 0) 상태.선택[n] = vals[0];
       var wrap = document.createElement('div'); wrap.className = 'opt';
       var lab = document.createElement('p'); lab.className = 'label'; lab.textContent = n; wrap.appendChild(lab);
@@ -822,8 +822,15 @@
     });
   }
 
+  // 롤방충망 '스위치(버튼)': 4면스위치이고 가로 1200mm 이상일 때만 (12/18 전무님)
+  function 스위치보임() { return /4면스위치/.test(상태.선택['타입'] || '') && Number($('w').value) >= 1200; }
   ['w', 'h'].forEach(function (id) {
-    $(id).addEventListener('input', function () { this.value = this.value.replace(/[^\d]/g, ''); 계산(); });
+    $(id).addEventListener('input', function () {
+      var 전 = 스위치보임();
+      this.value = this.value.replace(/[^\d]/g, '');
+      if (id === 'w' && 전 !== 스위치보임() && 상태.제품) 그리기_옵션();
+      계산();
+    });
   });
   // ── 수량 ──
   function 수량() { var n = parseInt($('qty').value, 10); return n > 0 ? n : 1; }
@@ -944,7 +951,7 @@
     var a = [];
     옵션항목(k).항목.forEach(function (h) {
       if (h.입력) { var v = 상태.입력[h.이름]; if (v) a.push(h.이름 + ': ' + v + (실측번호(h.이름) && /^[\d.]+$/.test(v) ? 'mm' : '')); }
-      else if (h.이름 === '스위치(버튼)' && !/4면스위치/.test(상태.선택['타입'] || '')) return;
+      else if (h.이름 === '스위치(버튼)' && !스위치보임()) return;
       else if (상태.선택[h.이름] !== undefined) a.push(h.이름 + ': ' + 상태.선택[h.이름]);
     });
     return a;

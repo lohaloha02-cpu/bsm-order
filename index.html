@@ -1088,7 +1088,7 @@ function renderOpts(){
 
 // ── 2. 치수·수량 ──
 function digits(el){ const v = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 5); if(v !== el.value) el.value = v; return v; }
-$('w').addEventListener('input', e => { st.w = digits(e.target); schedule(); });
+$('w').addEventListener('input', e => { const 전 = 스위치보임(); st.w = digits(e.target); if(전 !== 스위치보임() && st.key) renderOpts(); schedule(); });
 $('h').addEventListener('input', e => { st.h = digits(e.target); schedule(); });
 function setQ(n){ n = Math.max(1, Math.min(999, n || 1)); st.q = n; $('q').value = n; schedule(); }
 $('q').addEventListener('input', e => { const v = digits(e.target); if(v){ st.q = Math.min(999, +v); schedule(); } });
@@ -1097,11 +1097,12 @@ $('qminus').addEventListener('click', () => setQ(st.q - 1));
 $('qplus').addEventListener('click', () => setQ(st.q + 1));
 
 // ── 가격 묻기 ──
-// 롤방충망(해피창·아마존·인익스): '스위치(버튼)'은 타입이 4면스위치일 때만 보이고 고름 (12/18 전무님, 가격 영향 없음)
+// 롤방충망(해피창·아마존·인익스): '스위치(버튼)'은 타입이 4면스위치이고 가로 1200mm 이상일 때만 보이고 고름 (12/18 전무님, 가격 영향 없음)
 // 안 보일 땐 값도 지워서 주문·계산에 섞이지 않게 하고, 보이면 '1개'를 미리 골라 둠
+function 스위치보임(){ return /4면스위치/.test(st.opt['타입'] || '') && +st.w >= 1200; }
 function 보이는옵션(){
   const 스위치옵션 = '스위치(버튼)';
-  const 보임 = /4면스위치/.test(st.opt['타입'] || '');
+  const 보임 = 스위치보임();
   if(!보임) delete st.opt[스위치옵션];
   const 목록 = st.optDefs.filter(o => o.이름 !== 스위치옵션 || 보임);
   if(보임 && !st.opt[스위치옵션]){
