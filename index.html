@@ -1053,9 +1053,9 @@ function renderOpts(){
   if(도면먼저){
     const g = 실측그림();
     box.appendChild(g);
-    if(st.optDefs.some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
+    if(보이는옵션().some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
   }
-  const 보일순서 = 도면먼저 ? [...st.optDefs.filter(o => 도면번호[o.이름]), ...st.optDefs.filter(o => !도면번호[o.이름])] : st.optDefs;
+  const 보일순서 = 도면먼저 ? [...보이는옵션().filter(o => 도면번호[o.이름]), ...보이는옵션().filter(o => !도면번호[o.이름])] : 보이는옵션();
   보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
     const lab = document.createElement('p'); lab.className = 'label';
@@ -1088,7 +1088,7 @@ function renderOpts(){
 
 // ── 2. 치수·수량 ──
 function digits(el){ const v = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 5); if(v !== el.value) el.value = v; return v; }
-$('w').addEventListener('input', e => { st.w = digits(e.target); schedule(); });
+$('w').addEventListener('input', e => { const 전 = 스위치보임(); st.w = digits(e.target); if(전 !== 스위치보임() && st.key) renderOpts(); schedule(); });
 $('h').addEventListener('input', e => { st.h = digits(e.target); schedule(); });
 function setQ(n){ n = Math.max(1, Math.min(999, n || 1)); st.q = n; $('q').value = n; schedule(); }
 $('q').addEventListener('input', e => { const v = digits(e.target); if(v){ st.q = Math.min(999, +v); schedule(); } });
@@ -1097,9 +1097,24 @@ $('qminus').addEventListener('click', () => setQ(st.q - 1));
 $('qplus').addEventListener('click', () => setQ(st.q + 1));
 
 // ── 가격 묻기 ──
+// 롤방충망(해피창·아마존·인익스): '스위치(버튼)'은 타입이 4면스위치이고 가로 1200mm 이상일 때만 보이고 고름 (12/18 전무님, 가격 영향 없음)
+// 안 보일 땐 값도 지워서 주문·계산에 섞이지 않게 하고, 보이면 '1개'를 미리 골라 둠
+function 스위치보임(){ return /4면스위치/.test(st.opt['타입'] || '') && +st.w >= 1200; }
+function 보이는옵션(){
+  const 스위치옵션 = '스위치(버튼)';
+  const 보임 = 스위치보임();
+  if(!보임) delete st.opt[스위치옵션];
+  const 목록 = st.optDefs.filter(o => o.이름 !== 스위치옵션 || 보임);
+  if(보임 && !st.opt[스위치옵션]){
+    const o = st.optDefs.find(x => x.이름 === 스위치옵션);
+    const 기 = o && (o.선택값 || []).find(v => /^1개/.test(v));
+    if(기) st.opt[스위치옵션] = 기;
+  }
+  return 목록;
+}
 // 담기 전에 골라야 할 옵션 (금액은 첫 값 기준으로 먼저 보여 줌)
 function 안고른옵션(){
-  const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+  const left = 보이는옵션().filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
   if(형태짝(st.key) && !st.형태) left.unshift('형태');
   return left;
 }
@@ -1113,7 +1128,7 @@ function 정한기본(o){
   return null;
 }
 function 기본고르기(){
-  st.optDefs.forEach(o => {
+  보이는옵션().forEach(o => {
     if(o.입력 || st.opt[o.이름] || !o.선택값) return;
     const d = 정한기본(o); if(d) st.opt[o.이름] = d;
   });
@@ -1123,7 +1138,7 @@ function missing(){
   if(!st.key) return '제품을 골라 주세요';
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   // 아직 안 고른 옵션이 있어도 금액은 먼저 보여 줌 (담기 전에만 고르게)
-  const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
+  const 빈칸 = 보이는옵션().filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
   if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
   return '';
@@ -1166,7 +1181,7 @@ function schedule(){
 var 가격기억 = new Map();
 function 가격요청(){
   const 옵션 = {};
-  st.optDefs.forEach(o => { if(!o.입력 && (st.opt[o.이름] || (o.선택값 && o.선택값[0]))) 옵션[o.이름] = st.opt[o.이름] || o.선택값[0]; });
+  보이는옵션().forEach(o => { if(!o.입력 && (st.opt[o.이름] || (o.선택값 && o.선택값[0]))) 옵션[o.이름] = st.opt[o.이름] || o.선택값[0]; });
   return {요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q};
 }
 function 가격요청키(){ return JSON.stringify(가격요청()); }
@@ -1194,7 +1209,7 @@ function 차액계산(){
   const 키 = JSON.stringify(지금); if(키 === 차액키) return;
   차액키 = 키; const my = ++차액seq; $('opts').classList.add('stale');
   const 품목 = [], 뜻 = [];
-  st.optDefs.forEach(o => {
+  보이는옵션().forEach(o => {
     if(o.입력 || !o.선택값 || o.선택값.length < 2) return;
     const 기 = 정한기본(o) || o.선택값[0];
     const 넣기 = (v, 무엇) => { 품목.push({제품키:지금.제품키, 가로:지금.가로, 세로:지금.세로, 옵션:Object.assign({}, 지금.옵션, {[o.이름]:v}), 수량:1}); 뜻.push(무엇); };
@@ -1344,7 +1359,7 @@ function addToCart(stay){
   if(안고른옵션().length) return;
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
-  st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
+  보이는옵션().forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
   const 품 = { 제품키: st.key, 이름: p ? 분류보기(p.분류) + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 };
   if(st.editIdx != null && st.cart[st.editIdx]){ st.cart[st.editIdx] = 품; st.editIdx = null; window.토스트 && 토스트('주문 목록의 품목을 고쳤어요'); }
   else st.cart.push(품);
@@ -1355,7 +1370,7 @@ function addToCart(stay){
 }
 
 // ── 옵션 고정하기(같은 옵션으로 사이즈 추가): 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
+function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && 보이는옵션().every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
@@ -1363,7 +1378,7 @@ function renderSame(){
   $('sec-opt').classList.toggle('folded', f);
   $('opt-fold').hidden = !f;
   if(f){
-    const t = st.optDefs.map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
+    const t = 보이는옵션().map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
     $('opt-fold-t').textContent = '같은 옵션' + (t ? ': ' + t : '');
   }
 }
