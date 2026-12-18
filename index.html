@@ -158,10 +158,12 @@
   .ds-list span{font-size:13px; color:#777}
   .ds-msg{margin:10px 0 0; font-size:14px; color:#555}
   .mini{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; flex-shrink:0}
-  .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px}
-  .step-row .step{margin:0}
-  .same-btn{border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; padding:7px 11px; border-radius:10px; white-space:nowrap; cursor:pointer}
+  .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px; min-height:40px}
+  .step-row .step{margin:0; align-items:center}
+  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0 12px; border-radius:10px; white-space:nowrap; cursor:pointer}
   .same-btn[hidden]{display:none}
+  .same-btn[aria-pressed="true"]{background:var(--ink); color:#fff}
+  #sec-opt.part .opt[data-fixed]{display:none}
   #sec-opt.folded #opts{display:none}
   #sec-opt.folded .step{margin-bottom:10px}
   .opt-fold{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#f6f6f6; color:#222; padding:10px 12px; border-radius:12px; font-size:14px}
@@ -535,7 +537,7 @@
       </section>
 
       <section class="card" id="sec-size" hidden>
-        <div class="step-row"><p class="step"><b>2</b>치수·수량</p><button type="button" id="same-btn" class="same-btn" hidden>동일옵션 사이즈추가</button></div>
+        <div class="step-row"><p class="step"><b>2</b>치수·수량</p><button type="button" id="same-btn" class="same-btn" hidden>옵션 고정하기</button></div>
         <div class="dims">
           <label class="field"><p class="label">가로</p>
             <input id="w" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="가로 (mm)"><span class="unit">mm</span></label>
@@ -765,7 +767,7 @@ const st = {
   sending: false,
   tax: '',           // 세금계산서 발행 / 미발행
   accts: {},         // 계산서별 입금계좌
-  same: false,       // 동일옵션 사이즈추가 중 (옵션 칸 접힘)
+  same: false,       // 옵션 고정하기 중 (옵션 칸 접힘)
 };
 let seq = 0, timer = null;
 
@@ -1004,6 +1006,9 @@ async function pickModel(key, 이전){
 // ── 3. 옵션 ──
 // 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
+// 안전방범망은 '옵션 고정하기' 뒤에도 가로·세로와 ③~⑥ 치수, 설치방향은 창마다 다시 넣음 (나머지 옵션만 고정)
+const 안전망 = k => /^안전방범망_/.test(k || '');
+const 건별옵션 = n => !!도면번호[n] || n === '설치방향';
 // 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
 function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
 function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
@@ -1053,11 +1058,13 @@ function renderOpts(){
   if(도면먼저){
     const g = 실측그림();
     box.appendChild(g);
-    if(st.optDefs.some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
+    if(보이는옵션().some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
   }
-  const 보일순서 = 도면먼저 ? [...st.optDefs.filter(o => 도면번호[o.이름]), ...st.optDefs.filter(o => !도면번호[o.이름])] : st.optDefs;
+  // 안전방범망 순서: ③~⑥ 치수 → 설치방향 → 나머지 옵션
+  const 보일순서 = 도면먼저 ? [...보이는옵션().filter(o => 도면번호[o.이름]), ...보이는옵션().filter(o => o.이름 === '설치방향'), ...보이는옵션().filter(o => !도면번호[o.이름] && o.이름 !== '설치방향')] : 보이는옵션();
   보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
+    if(도면먼저 && !건별옵션(o.이름)) wrap.dataset.fixed = '1';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
     lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
@@ -1088,7 +1095,7 @@ function renderOpts(){
 
 // ── 2. 치수·수량 ──
 function digits(el){ const v = el.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 5); if(v !== el.value) el.value = v; return v; }
-$('w').addEventListener('input', e => { st.w = digits(e.target); schedule(); });
+$('w').addEventListener('input', e => { const 전 = 스위치보임(); st.w = digits(e.target); if(전 !== 스위치보임() && st.key) renderOpts(); schedule(); });
 $('h').addEventListener('input', e => { st.h = digits(e.target); schedule(); });
 function setQ(n){ n = Math.max(1, Math.min(999, n || 1)); st.q = n; $('q').value = n; schedule(); }
 $('q').addEventListener('input', e => { const v = digits(e.target); if(v){ st.q = Math.min(999, +v); schedule(); } });
@@ -1097,9 +1104,24 @@ $('qminus').addEventListener('click', () => setQ(st.q - 1));
 $('qplus').addEventListener('click', () => setQ(st.q + 1));
 
 // ── 가격 묻기 ──
+// 롤방충망(해피창·아마존·인익스): '스위치(버튼)'은 타입이 4면스위치이고 가로 1200mm 이상일 때만 보이고 고름 (12/18 전무님, 가격 영향 없음)
+// 안 보일 땐 값도 지워서 주문·계산에 섞이지 않게 하고, 보이면 '1개'를 미리 골라 둠
+function 스위치보임(){ return /4면스위치/.test(st.opt['타입'] || '') && +st.w >= 1200; }
+function 보이는옵션(){
+  const 스위치옵션 = '스위치(버튼)';
+  const 보임 = 스위치보임();
+  if(!보임) delete st.opt[스위치옵션];
+  const 목록 = st.optDefs.filter(o => o.이름 !== 스위치옵션 || 보임);
+  if(보임 && !st.opt[스위치옵션]){
+    const o = st.optDefs.find(x => x.이름 === 스위치옵션);
+    const 기 = o && (o.선택값 || []).find(v => /^1개/.test(v));
+    if(기) st.opt[스위치옵션] = 기;
+  }
+  return 목록;
+}
 // 담기 전에 골라야 할 옵션 (금액은 첫 값 기준으로 먼저 보여 줌)
 function 안고른옵션(){
-  const left = st.optDefs.filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+  const left = 보이는옵션().filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
   if(형태짝(st.key) && !st.형태) left.unshift('형태');
   return left;
 }
@@ -1113,7 +1135,7 @@ function 정한기본(o){
   return null;
 }
 function 기본고르기(){
-  st.optDefs.forEach(o => {
+  보이는옵션().forEach(o => {
     if(o.입력 || st.opt[o.이름] || !o.선택값) return;
     const d = 정한기본(o); if(d) st.opt[o.이름] = d;
   });
@@ -1123,7 +1145,7 @@ function missing(){
   if(!st.key) return '제품을 골라 주세요';
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   // 아직 안 고른 옵션이 있어도 금액은 먼저 보여 줌 (담기 전에만 고르게)
-  const 빈칸 = st.optDefs.filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
+  const 빈칸 = 보이는옵션().filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
   if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
   if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
   return '';
@@ -1166,7 +1188,7 @@ function schedule(){
 var 가격기억 = new Map();
 function 가격요청(){
   const 옵션 = {};
-  st.optDefs.forEach(o => { if(!o.입력 && (st.opt[o.이름] || (o.선택값 && o.선택값[0]))) 옵션[o.이름] = st.opt[o.이름] || o.선택값[0]; });
+  보이는옵션().forEach(o => { if(!o.입력 && (st.opt[o.이름] || (o.선택값 && o.선택값[0]))) 옵션[o.이름] = st.opt[o.이름] || o.선택값[0]; });
   return {요청:'판매가', 제품키:st.key, 가로:+st.w, 세로:+st.h, 옵션, 수량:st.q};
 }
 function 가격요청키(){ return JSON.stringify(가격요청()); }
@@ -1194,7 +1216,7 @@ function 차액계산(){
   const 키 = JSON.stringify(지금); if(키 === 차액키) return;
   차액키 = 키; const my = ++차액seq; $('opts').classList.add('stale');
   const 품목 = [], 뜻 = [];
-  st.optDefs.forEach(o => {
+  보이는옵션().forEach(o => {
     if(o.입력 || !o.선택값 || o.선택값.length < 2) return;
     const 기 = 정한기본(o) || o.선택값[0];
     const 넣기 = (v, 무엇) => { 품목.push({제품키:지금.제품키, 가로:지금.가로, 세로:지금.세로, 옵션:Object.assign({}, 지금.옵션, {[o.이름]:v}), 수량:1}); 뜻.push(무엇); };
@@ -1344,33 +1366,45 @@ function addToCart(stay){
   if(안고른옵션().length) return;
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
-  st.optDefs.forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
+  보이는옵션().forEach(o => { const v = st.opt[o.이름]; if(!v) return; if(o.입력) 입력.push(o.이름 + ': ' + v); else 옵션[o.이름] = v; });
   const 품 = { 제품키: st.key, 이름: p ? 분류보기(p.분류) + ' · ' + modelName(p) : st.key, 가로: +st.w, 세로: +st.h, 옵션, 메모: 입력.join(', '), 수량: st.q, 판매가: r.판매가, 금액: r.금액 };
   if(st.editIdx != null && st.cart[st.editIdx]){ st.cart[st.editIdx] = 품; st.editIdx = null; window.토스트 && 토스트('주문 목록의 품목을 고쳤어요'); }
   else st.cart.push(품);
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
+  if(st.same && 안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); }
   renderCart(); steps(); schedule();
   if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
 }
 
-// ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
-function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
+// ── 옵션 고정하기(같은 옵션으로 사이즈 추가): 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
+function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && 보이는옵션().every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
-  $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
-  const f = !!(st.same && st.key && 옵션다고름());
-  $('sec-opt').classList.toggle('folded', f);
-  $('opt-fold').hidden = !f;
-  if(f){
-    const t = st.optDefs.map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
-    $('opt-fold-t').textContent = '같은 옵션' + (t ? ': ' + t : '');
+  const 안전 = 안전망(st.key);
+  const btn = $('same-btn');
+  btn.hidden = !(st.key && ((안전 && st.same) || (옵션다고름() && (st.cart.length || 담을수있음))));
+  // 고정 중이면 눌린 모양(검정)·'✔ 옵션 고정됨', 아니면 노랑·'옵션 고정하기'
+  const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
+  btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
+  btn.textContent = 고정중 ? '✔ 옵션 고정됨 (누르면 풀기)' : '옵션 고정하기';
+  $('sec-opt').classList.toggle('folded', 고정중 && !안전);
+  $('sec-opt').classList.toggle('part', 고정중 && 안전);
+  $('opt-fold').hidden = !고정중;
+  if(고정중){
+    const t = 보이는옵션().filter(o => !안전 || !건별옵션(o.이름)).map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
+    $('opt-fold-t').textContent = (안전 ? '고정된 옵션' : '같은 옵션') + (t ? ': ' + t : '');
   }
 }
 $('same-btn').addEventListener('click', () => {
+  // 이미 고정 중이면 풀기
+  if(st.same){ st.same = false; renderSame(); return; }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
   if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
-  st.same = true; renderSame();
+  st.same = true;
+  // 안전방범망: 가로·세로·③~⑥·설치방향은 창마다 다르니 비워서 다시 넣게 함
+  if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); schedule(); }
+  renderSame();
   $('w').focus({preventScroll:true});
   setTimeout(sizeTop, 280);
 });
