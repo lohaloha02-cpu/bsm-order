@@ -160,11 +160,11 @@
   .mini{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; flex-shrink:0}
   .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px; min-height:40px}
   .step-row .step{margin:0; align-items:center; white-space:nowrap; min-width:0}
-  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0; width:118px; flex:0 0 118px; border-radius:10px; white-space:nowrap; cursor:pointer}  /* 글자가 바뀌어도 크기 고정 → 누를 때 움직이지 않게 */
+  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:#ececec; color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0; width:118px; flex:0 0 118px; border-radius:10px; white-space:nowrap; cursor:pointer}  /* 글자가 바뀌어도 크기 고정 → 누를 때 움직이지 않게 */
   .same-btn[hidden]{display:none}
   .size-dir{margin:12px 0 0}
   .size-dir[hidden]{display:none}
-  .same-btn[aria-pressed="true"]{background:var(--ink); color:#fff}
+  .same-btn[aria-pressed="true"]{background:var(--yellow); color:var(--ink)}  /* 꺼짐=회색, 켜짐=노랑 (12/18 전무님) */
   #sec-opt.part .opt[data-fixed]{display:none}
   #sec-opt.folded #opts{display:none}
   #sec-opt.folded .step{margin-bottom:10px}
@@ -1412,7 +1412,6 @@ function addToCart(stay){
 
 // ── 옵션 고정하기(같은 옵션으로 사이즈 추가): 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
 function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && 보이는옵션().every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
-let 풀기대기 = false, 풀기타이머 = 0;  // '정말 풀까요?' 두 번 누르기 확인 (12/18 전무님)
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   const 안전 = 안전망(st.key);
@@ -1425,8 +1424,7 @@ function renderSame(){
   // 고정 중이면 눌린 모양(검정)·'✔ 옵션 고정됨', 아니면 노랑·'옵션 고정하기'
   const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
   btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
-  if(!고정중) 풀기대기 = false;
-  btn.textContent = 고정중 ? (풀기대기 ? '정말 풀까요?' : '✔ 옵션 고정중') : '옵션 고정하기';
+  btn.textContent = 고정중 ? '✔ 옵션 고정중' : '옵션 고정하기';
   $('sec-opt').classList.toggle('folded', 고정중);
   $('sec-opt').classList.remove('part');
   $('opt-fold').hidden = !고정중;
@@ -1438,8 +1436,7 @@ function renderSame(){
 $('same-btn').addEventListener('click', () => {
   // 이미 고정 중이면 풀기
   if(st.same){
-    if(!풀기대기){ 풀기대기 = true; renderSame(); window.토스트 && 토스트('한 번 더 누르면 고정이 풀려요'); clearTimeout(풀기타이머); 풀기타이머 = setTimeout(() => { 풀기대기 = false; renderSame(); }, 4000); return; }
-    clearTimeout(풀기타이머); 풀기대기 = false; st.same = false; renderOpts(); renderSame(); return;
+    st.same = false; renderOpts(); renderSame(); return;
   }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
   const 담기전 = st.cart.length;
