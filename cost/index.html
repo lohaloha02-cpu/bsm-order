@@ -301,7 +301,7 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="https://www.bangsamall.com/" target="_blank" rel="noopener"><img src="https://lohaloha02-cpu.github.io/bsm-order/logo.png" alt="방사몰"><span class="bname">원가계산기</span></a>
+  <a class="brand" href="./" id="brand" aria-label="원가계산기 첫 화면"><img src="https://lohaloha02-cpu.github.io/bsm-order/logo.png" alt="방사몰"><span class="bname">원가계산기</span></a>
   <div class="head-right">
     <button class="icon-btn" id="reload" title="시트에서 최신 값 다시 불러오기">↻<span class="txt"> 새로고침</span></button>
     <div class="seg" role="group" aria-label="화면 모드">
@@ -1339,6 +1339,9 @@
 
   불러오기();
 })();
+
+// 상단 로고: 방사몰 홈페이지가 아니라 원가계산기 맨 위로 (방사몰계산기와 같게, 12/18 전무님)
+document.getElementById('brand').addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 </script>
 </body>
 </html>
