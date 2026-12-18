@@ -330,6 +330,9 @@
   .qseller{margin-top:14px; background:var(--soft); border-radius:12px; padding:12px 14px; font-size:14px; display:flex; justify-content:space-between; gap:10px; align-items:center}
   .qseller button{font:inherit; font-size:13px; border:0; background:none; color:var(--ink); text-decoration:underline; cursor:pointer; white-space:nowrap; min-height:40px}
   .qacts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .qkakao{margin:12px 0 0; padding:12px 14px; background:#FFF8D6; border:1.5px solid var(--yellow); border-radius:12px; font-size:13.5px; line-height:1.55}
+  .qkakao[hidden]{display:none}
+  .qkakao p{margin:0 0 10px}
   .qorder{width:100%; margin-top:8px}
   .qback{margin-top:10px; font:inherit; font-size:14px; border:0; background:none; color:var(--muted); cursor:pointer; padding:10px 0}
   #qImg{width:100%; border-radius:12px; border:1px solid var(--line); display:block}
@@ -716,6 +719,10 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
+      <div class="qkakao" id="qKakao" hidden>
+        <p><b>카카오톡 안에서는 저장·공유 버튼이 막혀 있어요.</b><br>① 위 견적서 그림을 손가락으로 <b>꾹 눌러서</b> '이미지 저장' 또는 '공유'를 고르세요.<br>② 그래도 안 되면 아래 버튼으로 크롬 같은 기본 브라우저에서 여세요. (처음 한 번은 휴대폰 번호 확인이 다시 나올 수 있어요)</p>
+        <button class="qgo line" id="qExt" type="button">기본 브라우저(크롬)에서 열기</button>
+      </div>
       <button class="qgo qorder" id="qOrder" type="button">이 품목으로 방사몰에 주문하기</button>
       <button class="qgo line" id="qBack" type="button">견적서 수정</button>
       <p class="qnote">견적 기록에 저장됐어요. 저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
@@ -1821,6 +1828,10 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   let 설치요청 = null;
   const 앱으로열림 = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const 아이폰 = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // 카카오톡 안에서 연 화면(인앱 브라우저)은 이미지 내려받기·파일 공유가 막혀 있음 → 안내 + 기본 브라우저로 열기
+  const 카톡앱 = /KAKAOTALK/i.test(navigator.userAgent);
+  const 카톡막힘 = () => { if(!카톡앱) return false; try{ const f = new File([견.blob || new Blob()], 'a.png', {type:'image/png'}); return !(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return true; } };
+  function 카톡안내(알림말){ const k = $('qKakao'); k.hidden = false; if(알림말) 알림(알림말, 4500); setTimeout(() => k.scrollIntoView({behavior:'smooth', block:'center'}), 50); }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); 설치요청 = e; 설치표시(); });
   addEventListener('appinstalled', () => { 설치요청 = null; $('install').hidden = true; 알림('홈 화면에 설치했어요'); });
   function 설치표시(){
@@ -2140,6 +2151,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         const 계좌줄 = String(o.계좌 || '').replace(/\s+/g, ' ').trim();
         견.공유글 = 계좌줄 ? '입금 계좌: ' + 계좌줄 + ' / ' + won(o.합계) : '견적서';
         $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.qsheet').scrollTop = 0;
+        $('qKakao').hidden = !카톡막힘();
       }, 'image/png');
     });
   };
@@ -2156,16 +2168,21 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); }
   }
   $('qSave').onclick = () => { if(!견.blob) return;
+    if(카톡막힘()) return 카톡안내('카카오톡 안에서는 저장이 막혀 있어요. 견적서 그림을 꾹 눌러 저장해 주세요');
     const f = 아이폰 ? 견적파일() : null;
     if(f && navigator.canShare && navigator.canShare({files:[f]})){
       navigator.share({files:[f]}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); });
       return;
     }
     내려받기(); };
-  $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일(), 글 = 견.공유글 || '견적서';
+  $('qShare').onclick = () => { if(!견.blob) return; if(카톡막힘()) return 카톡안내('카카오톡 안에서는 공유가 막혀 있어요. 견적서 그림을 꾹 눌러 공유해 주세요');
+    const f = 견적파일(), 글 = 견.공유글 || '견적서';
     const 복사됨 = 아이폰 && 글 !== '견적서' && 글복사(글);
     if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 글}).then(() => { if(복사됨) 알림('계좌·금액 글을 복사해 뒀어요. 문자에 글이 안 갔으면 붙여 넣기 하세요', 6000); }, e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
+
+  // 카카오톡 인앱 → 휴대폰 기본 브라우저로 같은 주소 열기 (카카오톡 공식 주소 방식)
+  $('qExt').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
 
   // ── 견적 기록 ──
   function 기록그리기(){
