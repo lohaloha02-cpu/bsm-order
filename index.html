@@ -1144,8 +1144,9 @@ function 보이는옵션(){
   return 목록;
 }
 // 담기 전에 골라야 할 옵션 (금액은 첫 값 기준으로 먼저 보여 줌)
-function 안고른옵션(){
-  const left = 보이는옵션().filter(o => !o.입력 && !st.opt[o.이름]).map(o => o.이름);
+function 안고른옵션(입력포함 = true){
+  // 입력포함: ③~⑥ 같은 '필수 입력' 칸이 비었는지도 봄 (담기 전에는 꼭 채우게). 금액 안내에는 가격에 영향 주는 옵션만 봄
+  const left = 보이는옵션().filter(o => !st.opt[o.이름] && (!o.입력 || (입력포함 && o.필수))).map(o => o.이름);
   if(형태짝(st.key) && !st.형태) left.unshift('형태');
   return left;
 }
@@ -1168,9 +1169,8 @@ function 기본고르기(){
 function missing(){
   if(!st.key) return '제품을 골라 주세요';
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
-  // 아직 안 고른 옵션이 있어도 금액은 먼저 보여 줌 (담기 전에만 고르게)
-  const 빈칸 = 보이는옵션().filter(o => o.입력 && o.필수 && !st.opt[o.이름]).map(o => o.이름);
-  if(빈칸.length) return '치수를 넣어 주세요: ' + 빈칸.join(', ');
+  // 아직 안 고른 옵션·③~⑥ 치수가 있어도 금액은 먼저 보여 줌 (가로·세로만 넣으면 금액, 담기 전에만 채우게 · 12/18 전무님)
+  // ③~⑥ 필수 입력은 발주용이라 가격 계산에 안 쓰임(창구도 같음) → 안고른옵션()이 '담기' 때 막음
   if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
   return '';
 }
@@ -1288,7 +1288,7 @@ let 지난금액 = {};   // 마지막으로 나온 금액 화면 (같은 제품�
 function 치수금액(){
   const el = $('dim-price'); if(!el) return; const r = st.result;
   if(st.phase === 'done' && r && r.상태 === 'ok'){
-    const 남 = 안고른옵션();
+    const 남 = 안고른옵션(false);
     el.className = 'dim-price';
     el.innerHTML = `<span class="l">${r.수량 > 1 ? r.수량 + '개 금액' : '이 치수 금액'}</span><span class="v">${won(r.금액)}</span>` +
       `<span class="s">${r.수량 > 1 ? '1개 ' + won(r.판매가) + ' · ' : ''}부가세 별도${남.length ? ' · 아래 옵션을 고르면 바뀔 수 있어요' : ''}</span>`;
@@ -1323,7 +1323,7 @@ function render(){
     const d = r.단가계산치수;
     const grown = d && (d.가로 != st.w || d.세로 != st.h);
     const 남 = 안고른옵션();
-    const 담기단추 = 남.length ? `<p class="left-opts">담기 전에 골라 주세요: ${esc(남.join(', '))}</p><button type="button" class="btn add need-opt" data-act="goopt">옵션 고르고 담기</button>`
+    const 담기단추 = 남.length ? `<p class="left-opts">담기 전에 넣어·골라 주세요: ${esc(남.join(', '))}</p><button type="button" class="btn add need-opt" data-act="goopt">옵션 채우고 담기</button>`
       : `<button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     body = `
       <div class="price-row"><span>1개 판매가</span><strong>${정가줄(r)}${won(r.판매가)}</strong></div>
@@ -1372,7 +1372,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
   if(act === 'add') addToCart();
-  else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group]')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); }
+  else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group], #opts input')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); if(g && g.tagName === 'INPUT') setTimeout(() => g.focus({preventScroll:true}), 350); }
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'goquote') $('qOpenBtn').click();
   else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); if(st.editIdx != null) st.editIdx = null; renderCart(); steps(); render(); }
