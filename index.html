@@ -159,8 +159,8 @@
   .ds-msg{margin:10px 0 0; font-size:14px; color:#555}
   .mini{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; flex-shrink:0}
   .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px; min-height:40px}
-  .step-row .step{margin:0; align-items:center}
-  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0 12px; border-radius:10px; white-space:nowrap; cursor:pointer}
+  .step-row .step{margin:0; align-items:center; white-space:nowrap; min-width:0}
+  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0; width:118px; flex:0 0 118px; border-radius:10px; white-space:nowrap; cursor:pointer}  /* 글자가 바뀌어도 크기 고정 → 누를 때 움직이지 않게 */
   .same-btn[hidden]{display:none}
   .size-dir{margin:12px 0 0}
   .size-dir[hidden]{display:none}
@@ -1426,7 +1426,7 @@ function renderSame(){
   const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
   btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
   if(!고정중) 풀기대기 = false;
-  btn.textContent = 고정중 ? (풀기대기 ? '정말 풀까요? 한 번 더 누르면 풀려요' : '✔ 옵션 고정됨 (누르면 풀기)') : '옵션 고정하기';
+  btn.textContent = 고정중 ? (풀기대기 ? '정말 풀까요?' : '✔ 옵션 고정중') : '옵션 고정하기';
   $('sec-opt').classList.toggle('folded', 고정중);
   $('sec-opt').classList.remove('part');
   $('opt-fold').hidden = !고정중;
@@ -1438,7 +1438,7 @@ function renderSame(){
 $('same-btn').addEventListener('click', () => {
   // 이미 고정 중이면 풀기
   if(st.same){
-    if(!풀기대기){ 풀기대기 = true; renderSame(); clearTimeout(풀기타이머); 풀기타이머 = setTimeout(() => { 풀기대기 = false; renderSame(); }, 4000); return; }
+    if(!풀기대기){ 풀기대기 = true; renderSame(); window.토스트 && 토스트('한 번 더 누르면 고정이 풀려요'); clearTimeout(풀기타이머); 풀기타이머 = setTimeout(() => { 풀기대기 = false; renderSame(); }, 4000); return; }
     clearTimeout(풀기타이머); 풀기대기 = false; st.same = false; renderOpts(); renderSame(); return;
   }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
@@ -1449,8 +1449,7 @@ $('same-btn').addEventListener('click', () => {
   // 안전방범망: 가로·세로·설치방향은 창마다 다르니 비워서 다시 넣게 함 (③~⑥은 고정)
   if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); schedule(); }
   renderSame();
-  $('w').focus({preventScroll:true});
-  setTimeout(sizeTop, 280);
+  // 가로 칸으로 자동 이동·키보드 열기는 하지 않음 (누를 때마다 화면이 튀어서, 12/18 전무님)
 });
 $('orderOpen').addEventListener('click', () => {
   st.shipOpen = true; steps(); render();
