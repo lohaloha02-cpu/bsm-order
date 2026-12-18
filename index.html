@@ -832,7 +832,9 @@ var 홈제품 = [
 ];
 var 홈품절 = [];
 try { 홈품절 = JSON.parse(localStorage.getItem('bsm_soldout')) || []; } catch (e) {}
-function 품절인가(k) { return 홈제품.some(function (x) { return String(k || '').indexOf(x[0]) === 0 && 홈품절.indexOf(x[1]) >= 0; }); }
+// 12/18 테스트용: 주소 끝에 ?품절무시 를 붙여 열면 품절을 무시함 (그냥 열면 지금과 같음)
+var 품절무시 = decodeURIComponent(location.search).indexOf("품절무시") >= 0;
+function 품절인가(k) { if (품절무시) return false; return 홈제품.some(function (x) { return String(k || '').indexOf(x[0]) === 0 && 홈품절.indexOf(x[1]) >= 0; }); }
 // 바뀌었으면 true. 못 읽으면 마지막으로 읽은 값을 그대로 씀
 function 품절받기() {
   var 끊기 = new AbortController(), 시계 = setTimeout(function () { 끊기.abort(); }, 5000);
@@ -2199,6 +2201,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
 startGate();
 품절새로();
+if(품절무시) setTimeout(() => window.토스트 && 토스트("시험용: 품절을 무시하고 있어요"), 800);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) 품절새로(); });
 if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 제품 목록을 미리 받아 둠
 // ── 상품 찾기 (12/15 전무님) ──
