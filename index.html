@@ -158,9 +158,9 @@
   .ds-list span{font-size:13px; color:#777}
   .ds-msg{margin:10px 0 0; font-size:14px; color:#555}
   .mini{border:1px solid #d6d6d6; background:#fff; color:#222; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; flex-shrink:0}
-  .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px}
-  .step-row .step{margin:0}
-  .same-btn{border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; padding:7px 11px; border-radius:10px; white-space:nowrap; cursor:pointer}
+  .step-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px; min-height:40px}
+  .step-row .step{margin:0; align-items:center}
+  .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0 12px; border-radius:10px; white-space:nowrap; cursor:pointer}
   .same-btn[hidden]{display:none}
   #sec-opt.folded #opts{display:none}
   #sec-opt.folded .step{margin-bottom:10px}
@@ -535,7 +535,7 @@
       </section>
 
       <section class="card" id="sec-size" hidden>
-        <div class="step-row"><p class="step"><b>2</b>치수·수량</p><button type="button" id="same-btn" class="same-btn" hidden>동일옵션 사이즈추가</button></div>
+        <div class="step-row"><p class="step"><b>2</b>치수·수량</p><button type="button" id="same-btn" class="same-btn" hidden>옵션 고정하기</button></div>
         <div class="dims">
           <label class="field"><p class="label">가로</p>
             <input id="w" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="가로 (mm)"><span class="unit">mm</span></label>
@@ -765,7 +765,7 @@ const st = {
   sending: false,
   tax: '',           // 세금계산서 발행 / 미발행
   accts: {},         // 계산서별 입금계좌
-  same: false,       // 동일옵션 사이즈추가 중 (옵션 칸 접힘)
+  same: false,       // 옵션 고정하기 중 (옵션 칸 접힘)
 };
 let seq = 0, timer = null;
 
@@ -1354,7 +1354,7 @@ function addToCart(stay){
   if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
 }
 
-// ── 동일옵션 사이즈추가: 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
+// ── 옵션 고정하기(같은 옵션으로 사이즈 추가): 옵션은 접어 두고 2(치수) ↔ 4(목록)만 오가게 ──
 function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && st.optDefs.every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
