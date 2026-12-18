@@ -140,6 +140,9 @@
   .meta{font-size:12px; color:#999; margin:12px 0 0}
   .note{font-size:12px; color:#999; margin:16px 0 0; padding-top:12px; border-top:1px solid #3a3a3a}
   .loading{opacity:.5; transition:opacity .15s}
+  #bar .loading, #summary .loading{pointer-events:none}   /* 계산 중엔 예전 금액을 흐리게 두고, 담기 버튼은 못 누르게 */
+  .dim-price.calc{opacity:.5}
+  #opts.stale small.plus{opacity:.4}
   .ds-link{display:block; width:100%; border:0; font:inherit; cursor:pointer; margin:0 0 16px; padding:14px 12px; border-radius:14px; background:#ff6b1a; color:#fff; text-align:center; font-weight:700; font-size:16px; text-decoration:none}
   .ds-note{margin:-8px 0 14px; font-size:13px; color:#c2410c}
   .ds-pop{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px}
@@ -894,6 +897,20 @@ async function loadProducts(){
     if(!st.products.length) $('cats').innerHTML = '<div class="err-box">제품 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
   }
 }
+// 옵션을 고르거나 추가금 글이 바뀌어 위쪽 줄 수가 달라져도, 보고 있던 자리가 그대로 있게 화면을 맞춰 줌
+let 마지막고른 = '';
+function 자리지키기(바꾸기){
+  const 묶음 = [...document.querySelectorAll('#opts [role=group]')], 머리 = (document.querySelector('header') || {}).offsetHeight || 0;
+  let 기준 = 묶음.find(g => g.getAttribute('aria-label') === 마지막고른);
+  const 보임 = g => { const r = g.getBoundingClientRect(); return r.bottom > 머리 && r.top < innerHeight; };
+  if(!기준 || !보임(기준)) 기준 = 묶음.find(g => g.getBoundingClientRect().top >= 머리) || null;
+  const 이름 = 기준 && 기준.getAttribute('aria-label'), 전 = 기준 && 기준.getBoundingClientRect().top;
+  바꾸기();
+  if(!기준) return;
+  const 새 = [...document.querySelectorAll('#opts [role=group]')].find(g => g.getAttribute('aria-label') === 이름);
+  if(!새) return; const d = 새.getBoundingClientRect().top - 전;
+  if(Math.abs(d) > 1) window.scrollBy(0, d);
+}
 function chip(text, pressed, onClick, 품절){
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = 품절 ? text + ' · 품절' : text; b.disabled = !!품절;
@@ -1059,12 +1076,12 @@ function renderOpts(){
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
-      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; renderOpts(); schedule(); }); b.dataset.v = v; c.appendChild(b); });
+      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; 마지막고른 = o.이름; 자리지키기(renderOpts); schedule(); }); b.dataset.v = v; c.appendChild(b); });
       wrap.appendChild(c);
     }
     (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
   });
-  차액표시();
+  차액붙이기();
 }
 
 // ── 2. 치수·수량 ──
@@ -1170,10 +1187,10 @@ async function quote(){
 // (지금 치수, 1개, 다른 옵션은 지금 고른 대로. 기본값(화이트·없음 등)보다 얼마나 더 붙는지)
 let 차액 = {}, 차액키 = '', 차액seq = 0;
 function 차액계산(){
-  if(st.phase !== 'done' || !st.result || st.result.상태 !== 'ok'){ if(st.phase !== 'loading' && 차액키){ 차액키 = ''; 차액seq++; 차액 = {}; 차액표시(); } return; }
+  if(st.phase !== 'done' || !st.result || st.result.상태 !== 'ok'){ if(st.phase !== 'loading' && 차액키){ 차액키 = ''; 차액seq++; 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); } return; }
   const 지금 = 가격요청(); 지금.수량 = 1;
   const 키 = JSON.stringify(지금); if(키 === 차액키) return;
-  차액키 = 키; const my = ++차액seq; 차액 = {}; 차액표시();
+  차액키 = 키; const my = ++차액seq; $('opts').classList.add('stale');
   const 품목 = [], 뜻 = [];
   st.optDefs.forEach(o => {
     if(o.입력 || !o.선택값 || o.선택값.length < 2) return;
@@ -1182,17 +1199,19 @@ function 차액계산(){
     넣기(기, {이름:o.이름, 기:true});
     o.선택값.forEach(v => { if(v !== 기) 넣기(v, {이름:o.이름, v}); });
   });
-  if(!품목.length) return;
+  if(!품목.length){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); return; }
   ask({요청:'판매가', 품목}).then(r => {
-    if(my !== 차액seq || !r || r.상태 !== 'ok' || !Array.isArray(r.품목)) return;
+    if(my !== 차액seq) return;
+    if(!r || r.상태 !== 'ok' || !Array.isArray(r.품목)){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); return; }
     const 기준 = {};
     뜻.forEach((t, i) => { const x = r.품목[i]; if(t.기 && x && x.상태 === 'ok') 기준[t.이름] = x.판매가; });
     const 새 = {};
     뜻.forEach((t, i) => { const x = r.품목[i]; if(t.기 || !x || x.상태 !== 'ok' || !(t.이름 in 기준)) return; const d = x.판매가 - 기준[t.이름]; if(d) 새[t.이름 + '|' + t.v] = d; });
-    차액 = 새; 차액표시();
-  }).catch(() => {});
+    차액 = 새; $('opts').classList.remove('stale'); 차액표시();
+  }).catch(() => { if(my === 차액seq){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); } });
 }
-function 차액표시(){
+function 차액표시(){ 자리지키기(차액붙이기); }
+function 차액붙이기(){
   document.querySelectorAll('#opts [role=group]').forEach(g => {
     const n = g.getAttribute('aria-label');
     g.querySelectorAll('button.chip').forEach(b => {
@@ -1216,6 +1235,7 @@ const 상태문구 = {
 };
 
 const 정가줄 = r => r.정가 > r.판매가 ? `<s class="was">${won(r.정가)}</s>` : '';
+let 지난금액 = {};   // 마지막으로 나온 금액 화면 (같은 제품을 다시 계산하는 동안 그대로 보여 줌)
 // 가로·세로 칸 바로 밑에 금액
 function 치수금액(){
   const el = $('dim-price'); if(!el) return; const r = st.result;
@@ -1224,6 +1244,8 @@ function 치수금액(){
     el.className = 'dim-price';
     el.innerHTML = `<span class="l">${r.수량 > 1 ? r.수량 + '개 금액' : '이 치수 금액'}</span><span class="v">${won(r.금액)}</span>` +
       `<span class="s">${r.수량 > 1 ? '1개 ' + won(r.판매가) + ' · ' : ''}부가세 별도${남.length ? ' · 아래 옵션을 고르면 바뀔 수 있어요' : ''}</span>`;
+  }else if(st.phase === 'loading' && 지난금액.key === st.key && 지난금액.dim){
+    el.className = 'dim-price calc'; el.innerHTML = 지난금액.dim;   // 계산 중엔 예전 금액을 흐리게 (상자 높이가 안 바뀌게)
   }else if(st.phase === 'loading'){
     el.className = 'dim-price wait'; el.innerHTML = '<span class="l">금액 계산 중…</span>';
   }else if(r && r.상태 && r.상태 !== 'ok'){
@@ -1241,6 +1263,8 @@ function render(){
   if(st.phase === 'need' || st.phase === 'idle'){
     body = `<p class="msg">${esc(st.needText || '제품을 골라 주세요')}</p>`;
     bar = `<p class="msg">${esc(st.needText || '제품을 골라 주세요')}</p>`;
+  }else if(st.phase === 'loading' && 지난금액.key === st.key && 지난금액.bar){
+    body = 지난금액.body; bar = 지난금액.bar;
   }else if(st.phase === 'loading'){
     body = `<p class="msg">가격을 계산하는 중…</p>`;
     bar = `<p class="msg">가격을 계산하는 중…</p>`;
@@ -1263,6 +1287,7 @@ function render(){
     bar = `<div class="top"><span class="lbl">금액 (${r.수량}개)</span><span class="amt">${won(r.금액)}</span></div>
       <div class="sub2">1개 ${정가줄(r)}${won(r.판매가)}${r.정가 > r.판매가 && r.할인 ? ' · ' + 할인글(r.할인, true) : ''}${grown ? ` · 단가 기준 ${mm(d.가로)}×${mm(d.세로)}` : ''}</div>
       ${담기단추}`;
+    지난금액 = { key: st.key, body, bar };
   }else if(r){
     let t = 상태문구[r.상태] || '지금은 가격을 계산할 수 없습니다. 문의해 주세요.';
     if(r.안내) t += ' (' + r.안내 + ')';
@@ -1282,7 +1307,9 @@ function render(){
       ${회원화면 && !st.shipOpen ? '<button type="button" class="btn add" data-act="goquote">견적서 만들기</button>' : '<button type="button" class="btn add" data-act="goship">배송지 입력</button>'}`;
   }
   $('bar').innerHTML = `<div class="${st.phase === 'loading' ? 'loading' : ''}">${bar}</div>`;
-  치수금액(); 차액계산();
+  if(!(st.phase === 'loading' || (st.phase === 'done' && r && r.상태 === 'ok'))) 지난금액 = {};
+  치수금액(); if(st.phase === 'done' && r && r.상태 === 'ok') 지난금액.dim = $('dim-price') ? $('dim-price').innerHTML : '';
+  차액계산();
   renderSame();
 }
 
@@ -1311,7 +1338,7 @@ document.addEventListener('click', e => {
   }
 });
 function addToCart(stay){
-  const r = st.result; if(!r || r.상태 !== 'ok') return;
+  const r = st.result; if(!r || r.상태 !== 'ok' || st.phase !== 'done') return;   // 계산 중엔 예전 금액으로 담기지 않게
   if(안고른옵션().length) return;
   const p = st.products.find(x => x.제품키 === st.key);
   const 옵션 = {}, 입력 = [];
