@@ -739,6 +739,7 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
+      <button class="qgo line" id="qCopy" type="button" hidden>입금 계좌·금액 글 복사 (카톡에 붙여넣기)</button>
       <div class="qkakao" id="qKakao" hidden>
         <p><b>카카오톡 안에서는 저장·공유 버튼이 막혀 있어요.</b><br>① 위 견적서 그림을 손가락으로 <b>꾹 눌러서</b> '이미지 저장' 또는 '공유'를 고르세요.<br>② 그래도 안 되면 아래 버튼으로 크롬 같은 기본 브라우저에서 여세요. (처음 한 번은 휴대폰 번호 확인이 다시 나올 수 있어요)</p>
         <button class="qgo line" id="qExt" type="button">기본 브라우저(크롬)에서 열기</button>
@@ -2228,6 +2229,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         견.공유글 = 계좌줄 ? '입금 계좌: ' + 계좌줄 + ' / ' + won(o.합계) : '견적서';
         $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.qsheet').scrollTop = 0;
         $('qKakao').hidden = !카톡막힘();
+        $('qCopy').hidden = 견.공유글 === '견적서';
       }, 'image/png');
     });
   };
@@ -2253,9 +2255,13 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     내려받기(); };
   $('qShare').onclick = () => { if(!견.blob) return; if(카톡막힘()) return 카톡안내('카카오톡 안에서는 공유가 막혀 있어요. 견적서 그림을 꾹 눌러 공유해 주세요');
     const f = 견적파일(), 글 = 견.공유글 || '견적서';
-    const 복사됨 = 아이폰 && 글 !== '견적서' && 글복사(글);
-    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 글}).then(() => { if(복사됨) 알림('계좌·금액 글을 복사해 뒀어요. 문자에 글이 안 갔으면 붙여 넣기 하세요', 6000); }, e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+    // 이미지와 글을 같이 공유해도 카카오톡은 글을 빼고 이미지만 보냄 → 아이폰·안드로이드 모두 글을 미리 복사해 둠 (12/18 전무님)
+    const 복사됨 = 글 !== '견적서' && 글복사(글);
+    if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 글}).then(() => { if(복사됨) 알림('계좌·금액 글을 복사해 뒀어요. 카톡·문자에 글이 안 갔으면 입력창을 꾹 눌러 붙여 넣기 하세요', 7000); }, e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
+
+  // 계좌·금액 글만 따로 복사 (카톡 입력창에 붙여 넣기)
+  $('qCopy').onclick = () => { const 글 = 견.공유글; if(!글 || 글 === '견적서') return; 알림(글복사(글) ? '복사했어요: ' + 글 + '  → 카톡 입력창을 꾹 눌러 붙여 넣기' : '복사가 안 돼요. 견적서 그림을 보고 직접 입력해 주세요', 6000); };
 
   // 카카오톡 인앱 → 휴대폰 기본 브라우저로 같은 주소 열기 (카카오톡 공식 주소 방식)
   $('qExt').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
