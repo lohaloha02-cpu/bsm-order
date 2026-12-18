@@ -225,8 +225,10 @@
   .cart .unit{font-size:12.5px; color:var(--muted); text-align:right; margin-top:3px; white-space:nowrap}
   .cart .right{text-align:right}
   .cart .del{font:inherit; font-size:12px; color:var(--muted); background:var(--soft); border:0; border-radius:8px; padding:6px 9px; cursor:pointer; margin-top:6px}
-  .cart-total{display:flex; justify-content:space-between; align-items:baseline; padding-top:14px}
-  .cart-total strong{font-size:24px; font-weight:700}
+  .cart-total{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; padding:14px 16px; background:var(--ink); color:#fff; border-radius:12px}
+  .cart-total span{font-size:15px; font-weight:700}
+  .cart-total span small{display:block; font-size:12px; font-weight:400; color:#cfcfcf; margin-top:2px}
+  .cart-total strong{font-size:30px; font-weight:800; color:var(--yellow); letter-spacing:-.5px; white-space:nowrap}
   .acct{margin-top:16px; background:var(--soft); border-radius:12px; padding:14px; font-size:14px}
   .acct b{display:block; font-size:16px; margin-top:4px}
   .copy-btn{display:inline-block; margin-top:8px; padding:7px 12px; border:1px solid var(--ink,#222); border-radius:8px; background:#fff; color:var(--ink,#222); font:inherit; font-size:13px; font-weight:700; cursor:pointer}
@@ -587,7 +589,7 @@
       <section class="card" id="sec-cart" hidden>
         <p class="step"><b>4</b>주문 목록</p>
         <ul class="cart" id="cart"></ul>
-        <div class="cart-total"><span>합계</span><strong id="cart-total">0원</strong></div>
+        <div class="cart-total"><span>합계 금액<small id="cart-count"></small></span><strong id="cart-total">0원</strong></div>
         <p class="hint">다른 제품도 더 담을 수 있어요. 위에서 다시 고르면 됩니다.</p>
         <button type="button" class="qopen-btn" id="qOpenBtn">내 고객에게 보낼 견적서 만들기</button>
         <button type="button" class="order-open" id="orderOpen" hidden>방사몰에 바로 주문하기 <small>받는 곳·입금 입력</small></button>
@@ -1561,6 +1563,7 @@ function renderCart(){
     ul.appendChild(li);
   });
   $('cart-total').textContent = won(st.cart.reduce((s, it) => s + it.금액, 0));
+  $('cart-count').textContent = st.cart.length ? st.cart.length + '개 품목 · 부가세 별도' : '';
   if(typeof renderTax === 'function' && $('tax')) renderTax();
   if(window.상품찾기합계) 상품찾기합계();
 }
