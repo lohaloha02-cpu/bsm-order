@@ -1396,7 +1396,8 @@ function addToCart(stay){
   else st.cart.push(품);
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
-  if(st.same && 안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); }
+  // 안전방범망은 담을 때마다 ③~⑥·설치방향을 비움 → 다음 창에 이전 값이 몰래 따라 붙지 않게 (12/18 영상 확인)
+  if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); }
   renderCart(); steps(); schedule();
   if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
 }
@@ -1407,7 +1408,11 @@ function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   const 안전 = 안전망(st.key);
   const btn = $('same-btn');
-  btn.hidden = !(st.key && ((안전 && st.same) || (옵션다고름() && (st.cart.length || 담을수있음))));
+  // 안전방범망은 ③~⑥·설치방향이 비어도(창마다 새로 넣으니까) 나머지 옵션만 골랐으면 버튼을 계속 보여 줌 → 풀었다가 다시 고정할 수 있게
+  const 고정가능 = 안전
+    ? 보이는옵션().filter(o => !건별옵션(o.이름)).every(o => (o.입력 && !o.필수) || st.opt[o.이름])
+    : (옵션다고름() && (st.cart.length || 담을수있음));
+  btn.hidden = !(st.key && (st.same || 고정가능));
   // 고정 중이면 눌린 모양(검정)·'✔ 옵션 고정됨', 아니면 노랑·'옵션 고정하기'
   const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
   btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
@@ -1424,7 +1429,9 @@ $('same-btn').addEventListener('click', () => {
   // 이미 고정 중이면 풀기
   if(st.same){ st.same = false; renderSame(); return; }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
+  const 담기전 = st.cart.length;
   if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
+  if(st.cart.length > 담기전 && window.토스트) 토스트('지금 치수를 주문 목록에 담았고, 옵션은 그대로 고정했어요');
   st.same = true;
   // 안전방범망: 가로·세로·③~⑥·설치방향은 창마다 다르니 비워서 다시 넣게 함
   if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); schedule(); }
