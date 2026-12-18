@@ -162,6 +162,8 @@
   .step-row .step{margin:0; align-items:center}
   .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0 12px; border-radius:10px; white-space:nowrap; cursor:pointer}
   .same-btn[hidden]{display:none}
+  .size-dir{margin:12px 0 0}
+  .size-dir[hidden]{display:none}
   .same-btn[aria-pressed="true"]{background:var(--ink); color:#fff}
   #sec-opt.part .opt[data-fixed]{display:none}
   #sec-opt.folded #opts{display:none}
@@ -564,6 +566,7 @@
           <label class="field"><p class="label">세로</p>
             <input id="h" inputmode="numeric" autocomplete="off" placeholder="예: 1000" aria-label="세로 (mm)"><span class="unit">mm</span></label>
         </div>
+        <div class="size-dir" id="size-dir" hidden></div>
         <div class="dim-price wait" id="dim-price" aria-live="polite"><span class="l">가로·세로를 넣으면 금액이 바로 나와요</span></div>
         <div class="sub">
           <p class="label">수량</p>
@@ -1062,7 +1065,7 @@ function renderOpts(){
   const box = $('opts');
   if(!st.key){ box.innerHTML = '<p class="empty">제품을 먼저 골라 주세요.</p>'; return; }
   if(!st.optDefs.length){ box.innerHTML = '<p class="empty">이 제품은 고를 옵션이 없습니다.</p>'; return; }
-  box.innerHTML = '';
+  box.innerHTML = ''; { const sd = $('size-dir'); sd.innerHTML = ''; sd.hidden = true; }
   const 짝 = 형태짝(st.key);
   if(짝){
     const wrap = document.createElement('div'); wrap.className = 'opt';
@@ -1078,6 +1081,8 @@ function renderOpts(){
   }
   // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 치수 칸(한 줄에 2개) → 나머지 옵션
   const 도면먼저 = /^안전방범망_/.test(st.key);
+  // 옵션 고정 중에는 설치방향을 '3 옵션' 위, 가로·세로 바로 밑에 (12/18 전무님)
+  const 위로 = 도면먼저 && !!st.same;
   let 치수줄 = null;
   if(도면먼저){
     const g = 실측그림();
@@ -1109,10 +1114,11 @@ function renderOpts(){
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
-      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; 마지막고른 = o.이름; 자리지키기(renderOpts); schedule(); }); b.dataset.v = v; c.appendChild(b); });
+      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; 마지막고른 = o.이름; if(위로 && o.이름 === '설치방향') renderOpts(); else 자리지키기(renderOpts); schedule(); }); b.dataset.v = v; c.appendChild(b); });
       wrap.appendChild(c);
     }
-    (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
+    if(위로 && o.이름 === '설치방향'){ $('size-dir').appendChild(wrap); $('size-dir').hidden = false; }
+    else (치수줄 && 도면번호[o.이름] ? 치수줄 : box).appendChild(wrap);
   });
   차액붙이기();
 }
@@ -1192,7 +1198,8 @@ function showStep(id, on){
 }
 function steps(){
   showStep("sec-size", !!st.key);
-  showStep("sec-opt", !!(st.key && st.w && st.h));
+  // 안전방범망 옵션 고정 중에는 가로·세로를 넣기 전에도 ③~⑥·설치방향 칸을 바로 보여 줌 (12/18 전무님)
+  showStep("sec-opt", !!(st.key && ((st.w && st.h) || (st.same && 안전망(st.key)))));
   $("sec-cart").hidden = !st.cart.length;
   // 방사몰계산기(회원)는 견적이 주 목적이라 받는 곳·입금을 접어 두고, '바로 주문하기'를 누르면 펼침. OFF발주 링크는 그대로
   $("sec-ship").hidden = !st.cart.length || (회원화면 && !st.shipOpen);
@@ -1323,7 +1330,7 @@ function render(){
     const d = r.단가계산치수;
     const grown = d && (d.가로 != st.w || d.세로 != st.h);
     const 남 = 안고른옵션();
-    const 담기단추 = 남.length ? `<p class="left-opts">담기 전에 넣어·골라 주세요: ${esc(남.join(', '))}</p><button type="button" class="btn add need-opt" data-act="goopt">옵션 채우고 담기</button>`
+    const 담기단추 = 남.length ? `<p class="left-opts">담기 전에 넣어·골라 주세요: ${esc(남.join(', '))}</p><button type="button" class="btn add need-opt" data-act="goopt">${남.some(건별옵션) ? '빈 칸 채우러 가기' : '옵션 고르고 담기'}</button>`
       : `<button type="button" class="btn add" data-act="add">${st.editIdx != null ? '고친 내용으로 바꾸기' : '주문 목록에 담기'}</button>`;
     body = `
       <div class="price-row"><span>1개 판매가</span><strong>${정가줄(r)}${won(r.판매가)}</strong></div>
@@ -1372,7 +1379,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
   if(act === 'add') addToCart();
-  else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group], #opts input')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); if(g && g.tagName === 'INPUT') setTimeout(() => g.focus({preventScroll:true}), 350); }
+  else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group], #opts input, #size-dir [role=group]')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); if(g && g.tagName === 'INPUT') setTimeout(() => g.focus({preventScroll:true}), 350); }
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'goquote') $('qOpenBtn').click();
   else if(act === 'del'){ st.cart.splice(+b.dataset.i, 1); if(st.editIdx != null) st.editIdx = null; renderCart(); steps(); render(); }
@@ -1427,7 +1434,7 @@ function renderSame(){
 }
 $('same-btn').addEventListener('click', () => {
   // 이미 고정 중이면 풀기
-  if(st.same){ st.same = false; renderSame(); return; }
+  if(st.same){ st.same = false; renderOpts(); renderSame(); return; }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
   const 담기전 = st.cart.length;
   if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
@@ -1443,7 +1450,7 @@ $('orderOpen').addEventListener('click', () => {
   st.shipOpen = true; steps(); render();
   setTimeout(() => $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'}), 60);
 });
-$('opt-open').addEventListener('click', () => { st.same = false; renderSame(); $('sec-opt').scrollIntoView({behavior:'smooth', block:'start'}); });
+$('opt-open').addEventListener('click', () => { st.same = false; renderOpts(); renderSame(); $('sec-opt').scrollIntoView({behavior:'smooth', block:'start'}); });
 
 // ── 치수 칸에 들어가면 치수 카드를 화면 맨 위로 (가격 막대·키보드에 가리지 않게) ──
 const 좁은화면 = matchMedia('(max-width:899px)');
