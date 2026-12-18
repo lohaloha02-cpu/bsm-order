@@ -281,6 +281,16 @@
   .qgo:disabled{opacity:.5}
   .qnote{margin:10px 0 0; font-size:12.5px; color:var(--muted)}
   .qerr{margin:12px 0 0; color:var(--orange); font-size:14px; font-weight:500}
+  .itop{margin:12px 0 4px; border-radius:16px; padding:14px 16px; display:grid; gap:6px; background:var(--ink); color:#fff}
+  .itop[hidden]{display:none}
+  .itop b{font-size:16px; color:var(--yellow)}
+  .itop p{margin:0; font-size:13.5px; color:#e6e6e6; line-height:1.6}
+  .itop ol{margin:2px 0 0; padding-left:20px; font-size:13.5px; color:#eee; line-height:1.7}
+  .itop .qgo{margin-top:6px}
+  .itop .x{justify-self:end; background:none; border:0; color:#bbb; font:inherit; font-size:12.5px; text-decoration:underline; padding:4px 0; cursor:pointer}
+  .itop.warn{background:#FFF1C2; color:var(--ink); border:2px solid #E0A800}
+  .itop.warn b{color:#9A4B00}
+  .itop.warn p{color:var(--ink)}
   .install{background:var(--ink); color:#fff; border-radius:18px; padding:18px; display:grid; gap:6px}
   .install b{font-size:17px; color:var(--yellow)}
   .install p{margin:0; font-size:14px; color:#ddd}
@@ -330,6 +340,9 @@
   .qseller{margin-top:14px; background:var(--soft); border-radius:12px; padding:12px 14px; font-size:14px; display:flex; justify-content:space-between; gap:10px; align-items:center}
   .qseller button{font:inherit; font-size:13px; border:0; background:none; color:var(--ink); text-decoration:underline; cursor:pointer; white-space:nowrap; min-height:40px}
   .qacts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .qkakao{margin:12px 0 0; padding:12px 14px; background:#FFF8D6; border:1.5px solid var(--yellow); border-radius:12px; font-size:13.5px; line-height:1.55}
+  .qkakao[hidden]{display:none}
+  .qkakao p{margin:0 0 10px}
   .qorder{width:100%; margin-top:8px}
   .qback{margin-top:10px; font:inherit; font-size:14px; border:0; background:none; color:var(--muted); cursor:pointer; padding:10px 0}
   #qImg{width:100%; border-radius:12px; border:1px solid var(--line); display:block}
@@ -486,6 +499,13 @@
 </nav>
 
 <main>
+  <div class="itop" id="itop" hidden>
+    <b id="itop-t"></b>
+    <p id="itop-p"></p>
+    <ol id="itop-ios" hidden><li>화면 아래(또는 위)의 <b>공유</b> 버튼 <span aria-hidden="true">⬆︎</span> 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>처음 열 때 휴대폰 번호를 한 번 더 넣으면 끝</li></ol>
+    <button type="button" class="qgo light" id="itop-btn" hidden></button>
+    <button type="button" class="x" id="itop-x" hidden>이미 설치했어요 (닫기)</button>
+  </div>
   <div class="hero">
     <p class="eyebrow">방충망 · 방범창 · 안전자바라 주문제작</p>
     <h2>치수만 넣으면 <mark>제품가 바로 확인,</mark><br>마진율만 넣으면 <mark>고객견적서까지!</mark></h2>
@@ -716,6 +736,10 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo light" id="qSave" type="button">이미지 저장</button><button class="qgo" id="qShare" type="button">공유 (카톡 등)</button></div>
+      <div class="qkakao" id="qKakao" hidden>
+        <p><b>카카오톡 안에서는 저장·공유 버튼이 막혀 있어요.</b><br>① 위 견적서 그림을 손가락으로 <b>꾹 눌러서</b> '이미지 저장' 또는 '공유'를 고르세요.<br>② 그래도 안 되면 아래 버튼으로 크롬 같은 기본 브라우저에서 여세요. (처음 한 번은 휴대폰 번호 확인이 다시 나올 수 있어요)</p>
+        <button class="qgo line" id="qExt" type="button">기본 브라우저(크롬)에서 열기</button>
+      </div>
       <button class="qgo qorder" id="qOrder" type="button">이 품목으로 방사몰에 주문하기</button>
       <button class="qgo line" id="qBack" type="button">견적서 수정</button>
       <p class="qnote">견적 기록에 저장됐어요. 저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
@@ -1783,7 +1807,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 원래openApp = openApp, 원래확인반영 = 확인반영;
   openApp = function(r, 미리){
     원래openApp(r, 미리);
-    $('tabs').hidden = false;
+    $('tabs').hidden = false; 설치표시();
     보관.set('member_k', 열쇠);   // 홈 화면 앱(주소에 열쇠 없음)도 이 링크로 열리게
     { const s = 판매자(), t = 보관.get('mem_tel'); if(t && !s.연락처){ s.연락처 = t; 보관.set('seller', s); } }
     // 기억된 휴대폰(미리)이면 창구 답(저장된 내 사업자 정보)을 받은 뒤 확인반영에서 정함 → 첫 화면이 잠깐 번쩍이지 않게
@@ -1821,16 +1845,63 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   let 설치요청 = null;
   const 앱으로열림 = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const 아이폰 = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // 카카오톡 안에서 연 화면(인앱 브라우저)은 이미지 내려받기·파일 공유가 막혀 있음 → 안내 + 기본 브라우저로 열기
+  const 카톡앱 = /KAKAOTALK/i.test(navigator.userAgent);
+  const 카톡막힘 = () => { if(!카톡앱) return false; try{ const f = new File([견.blob || new Blob()], 'a.png', {type:'image/png'}); return !(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return true; } };
+  function 카톡안내(알림말){ const k = $('qKakao'); k.hidden = false; if(알림말) 알림(알림말, 4500); setTimeout(() => k.scrollIntoView({behavior:'smooth', block:'center'}), 50); }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); 설치요청 = e; 설치표시(); });
-  addEventListener('appinstalled', () => { 설치요청 = null; $('install').hidden = true; 알림('홈 화면에 설치했어요'); });
+  addEventListener('appinstalled', () => { 설치요청 = null; 설치됨 = true; 보관.set('app_installed', 1); $('install').hidden = true; 위설치표시(); 알림('홈 화면에 설치했어요'); });
+  // 화면 맨 위 설치 안내 (12/18 전무님): 눈에 띄게 · 설치하면 사라짐 · 카톡 안에서는 열기 안내
+  const 기타인앱 = /NAVER\(inapp|Instagram|FBAN|FBAV|; wv\)/i.test(navigator.userAgent) && !카톡앱;
+  const 카톡밖으로 = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
+  let 설치됨 = !!보관.get('app_installed');
+  if(앱으로열림()){ 설치됨 = true; 보관.set('app_installed', 1); }
+  try{ if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a => { if(a && a.length){ 설치됨 = true; 보관.set('app_installed', 1); 위설치표시(); } }).catch(() => {}); }catch(e){}
+  function 위설치표시(){
+    const el = $('itop'), 로그인됨 = !$('tabs').hidden;
+    const 숨김 = !로그인됨 || 앱으로열림() || 설치됨 || !!보관.get('install_hide');
+    const set = (t, pText, btn, 경고) => {
+      el.hidden = false; el.classList.toggle('warn', !!경고);
+      $('itop-t').textContent = t; $('itop-p').textContent = pText;
+      const b = $('itop-btn'); b.hidden = !btn; if(btn) b.textContent = btn;
+    };
+    $('itop-ios').hidden = true; $('itop-x').hidden = true;
+    // 카카오톡·네이버 같은 앱 안의 화면은 설치가 안 됨 → 이유와 해결 방법 안내
+    if(로그인됨 && !앱으로열림() && 카톡앱){
+      set('⚠ 카카오톡 안에서는 홈 화면 설치가 안 돼요', (아이폰 ? 'Safari' : '크롬') + '(기본 브라우저)에서 이 화면을 열어야 설치할 수 있어요. 아래 버튼을 눌러 주세요.', '기본 브라우저에서 열기', true);
+      $('itop-btn').onclick = 카톡밖으로; return;
+    }
+    if(로그인됨 && !앱으로열림() && 기타인앱){
+      set('⚠ 이 화면에서는 홈 화면 설치가 안 돼요', '화면 오른쪽 위 메뉴(⋮)에서 \'다른 브라우저로 열기\'(또는 \'기본 브라우저로 열기\')를 누른 뒤 설치해 주세요.', '', true); return;
+    }
+    if(숨김){ el.hidden = true; return; }
+    $('itop-x').hidden = false;
+    if(설치요청){
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '시공 현장에서 아이콘 한 번으로 계산기를 열 수 있어요.', '홈 화면에 설치', false);
+      $('itop-btn').onclick = 설치누름;
+    }else if(아이폰){
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '아이폰은 Safari에서 아래 순서로 설치해 주세요.', '', false);
+      $('itop-ios').hidden = false;
+    }else{
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '브라우저 메뉴(⋮ 또는 ≡)에서 \'홈 화면에 추가\' 또는 \'앱 설치\'를 눌러 주세요.', '', false);
+    }
+  }
+  $('itop-x').onclick = () => { 보관.set('install_hide', 1); 위설치표시(); };
+  async function 설치누름(){
+    if(!설치요청){ 알림('설치창을 열지 못했어요. 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); return; }
+    try{ 설치요청.prompt(); const c = await 설치요청.userChoice; if(c && c.outcome === 'dismissed') 알림('설치를 취소했어요. 다시 설치하려면 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); }
+    catch(e){ 알림('설치창을 열지 못했어요. 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); }
+    설치요청 = null; 설치표시();
+  }
   function 설치표시(){
-    const 보여 = 정보다참(판매자()) && !앱으로열림();
+    위설치표시();
+    const 보여 = 정보다참(판매자()) && !앱으로열림() && !설치됨;
     $('install').hidden = !보여; if(!보여) return;
     $('install-btn').hidden = !설치요청;
     $('install-ios').hidden = !(아이폰 && !설치요청);
     $('install-other').hidden = !!설치요청 || 아이폰;
   }
-  $('install-btn').onclick = async () => { if(!설치요청) return; 설치요청.prompt(); try{ await 설치요청.userChoice; }catch(e){} 설치요청 = null; 설치표시(); };
+  $('install-btn').onclick = 설치누름;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
   // ── 설정 ──
@@ -2140,6 +2211,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
         const 계좌줄 = String(o.계좌 || '').replace(/\s+/g, ' ').trim();
         견.공유글 = 계좌줄 ? '입금 계좌: ' + 계좌줄 + ' / ' + won(o.합계) : '견적서';
         $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.qsheet').scrollTop = 0;
+        $('qKakao').hidden = !카톡막힘();
       }, 'image/png');
     });
   };
@@ -2156,16 +2228,21 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); }
   }
   $('qSave').onclick = () => { if(!견.blob) return;
+    if(카톡막힘()) return 카톡안내('카카오톡 안에서는 저장이 막혀 있어요. 견적서 그림을 꾹 눌러 저장해 주세요');
     const f = 아이폰 ? 견적파일() : null;
     if(f && navigator.canShare && navigator.canShare({files:[f]})){
       navigator.share({files:[f]}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); });
       return;
     }
     내려받기(); };
-  $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일(), 글 = 견.공유글 || '견적서';
+  $('qShare').onclick = () => { if(!견.blob) return; if(카톡막힘()) return 카톡안내('카카오톡 안에서는 공유가 막혀 있어요. 견적서 그림을 꾹 눌러 공유해 주세요');
+    const f = 견적파일(), 글 = 견.공유글 || '견적서';
     const 복사됨 = 아이폰 && 글 !== '견적서' && 글복사(글);
     if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], text: 글}).then(() => { if(복사됨) 알림('계좌·금액 글을 복사해 뒀어요. 문자에 글이 안 갔으면 붙여 넣기 하세요', 6000); }, e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요'); };
+
+  // 카카오톡 인앱 → 휴대폰 기본 브라우저로 같은 주소 열기 (카카오톡 공식 주소 방식)
+  $('qExt').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
 
   // ── 견적 기록 ──
   function 기록그리기(){
