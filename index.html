@@ -281,6 +281,16 @@
   .qgo:disabled{opacity:.5}
   .qnote{margin:10px 0 0; font-size:12.5px; color:var(--muted)}
   .qerr{margin:12px 0 0; color:var(--orange); font-size:14px; font-weight:500}
+  .itop{margin:12px 0 4px; border-radius:16px; padding:14px 16px; display:grid; gap:6px; background:var(--ink); color:#fff}
+  .itop[hidden]{display:none}
+  .itop b{font-size:16px; color:var(--yellow)}
+  .itop p{margin:0; font-size:13.5px; color:#e6e6e6; line-height:1.6}
+  .itop ol{margin:2px 0 0; padding-left:20px; font-size:13.5px; color:#eee; line-height:1.7}
+  .itop .qgo{margin-top:6px}
+  .itop .x{justify-self:end; background:none; border:0; color:#bbb; font:inherit; font-size:12.5px; text-decoration:underline; padding:4px 0; cursor:pointer}
+  .itop.warn{background:#FFF1C2; color:var(--ink); border:2px solid #E0A800}
+  .itop.warn b{color:#9A4B00}
+  .itop.warn p{color:var(--ink)}
   .install{background:var(--ink); color:#fff; border-radius:18px; padding:18px; display:grid; gap:6px}
   .install b{font-size:17px; color:var(--yellow)}
   .install p{margin:0; font-size:14px; color:#ddd}
@@ -489,6 +499,13 @@
 </nav>
 
 <main>
+  <div class="itop" id="itop" hidden>
+    <b id="itop-t"></b>
+    <p id="itop-p"></p>
+    <ol id="itop-ios" hidden><li>화면 아래(또는 위)의 <b>공유</b> 버튼 <span aria-hidden="true">⬆︎</span> 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>처음 열 때 휴대폰 번호를 한 번 더 넣으면 끝</li></ol>
+    <button type="button" class="qgo light" id="itop-btn" hidden></button>
+    <button type="button" class="x" id="itop-x" hidden>이미 설치했어요 (닫기)</button>
+  </div>
   <div class="hero">
     <p class="eyebrow">방충망 · 방범창 · 안전자바라 주문제작</p>
     <h2>치수만 넣으면 <mark>제품가 바로 확인,</mark><br>마진율만 넣으면 <mark>고객견적서까지!</mark></h2>
@@ -1790,7 +1807,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 원래openApp = openApp, 원래확인반영 = 확인반영;
   openApp = function(r, 미리){
     원래openApp(r, 미리);
-    $('tabs').hidden = false;
+    $('tabs').hidden = false; 설치표시();
     보관.set('member_k', 열쇠);   // 홈 화면 앱(주소에 열쇠 없음)도 이 링크로 열리게
     { const s = 판매자(), t = 보관.get('mem_tel'); if(t && !s.연락처){ s.연락처 = t; 보관.set('seller', s); } }
     // 기억된 휴대폰(미리)이면 창구 답(저장된 내 사업자 정보)을 받은 뒤 확인반영에서 정함 → 첫 화면이 잠깐 번쩍이지 않게
@@ -1833,15 +1850,58 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   const 카톡막힘 = () => { if(!카톡앱) return false; try{ const f = new File([견.blob || new Blob()], 'a.png', {type:'image/png'}); return !(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return true; } };
   function 카톡안내(알림말){ const k = $('qKakao'); k.hidden = false; if(알림말) 알림(알림말, 4500); setTimeout(() => k.scrollIntoView({behavior:'smooth', block:'center'}), 50); }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); 설치요청 = e; 설치표시(); });
-  addEventListener('appinstalled', () => { 설치요청 = null; $('install').hidden = true; 알림('홈 화면에 설치했어요'); });
+  addEventListener('appinstalled', () => { 설치요청 = null; 설치됨 = true; 보관.set('app_installed', 1); $('install').hidden = true; 위설치표시(); 알림('홈 화면에 설치했어요'); });
+  // 화면 맨 위 설치 안내 (12/18 전무님): 눈에 띄게 · 설치하면 사라짐 · 카톡 안에서는 열기 안내
+  const 기타인앱 = /NAVER\(inapp|Instagram|FBAN|FBAV|; wv\)/i.test(navigator.userAgent) && !카톡앱;
+  const 카톡밖으로 = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
+  let 설치됨 = !!보관.get('app_installed');
+  if(앱으로열림()){ 설치됨 = true; 보관.set('app_installed', 1); }
+  try{ if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a => { if(a && a.length){ 설치됨 = true; 보관.set('app_installed', 1); 위설치표시(); } }).catch(() => {}); }catch(e){}
+  function 위설치표시(){
+    const el = $('itop'), 로그인됨 = !$('tabs').hidden;
+    const 숨김 = !로그인됨 || 앱으로열림() || 설치됨 || !!보관.get('install_hide');
+    const set = (t, pText, btn, 경고) => {
+      el.hidden = false; el.classList.toggle('warn', !!경고);
+      $('itop-t').textContent = t; $('itop-p').textContent = pText;
+      const b = $('itop-btn'); b.hidden = !btn; if(btn) b.textContent = btn;
+    };
+    $('itop-ios').hidden = true; $('itop-x').hidden = true;
+    // 카카오톡·네이버 같은 앱 안의 화면은 설치가 안 됨 → 이유와 해결 방법 안내
+    if(로그인됨 && !앱으로열림() && 카톡앱){
+      set('⚠ 카카오톡 안에서는 홈 화면 설치가 안 돼요', (아이폰 ? 'Safari' : '크롬') + '(기본 브라우저)에서 이 화면을 열어야 설치할 수 있어요. 아래 버튼을 눌러 주세요.', '기본 브라우저에서 열기', true);
+      $('itop-btn').onclick = 카톡밖으로; return;
+    }
+    if(로그인됨 && !앱으로열림() && 기타인앱){
+      set('⚠ 이 화면에서는 홈 화면 설치가 안 돼요', '화면 오른쪽 위 메뉴(⋮)에서 \'다른 브라우저로 열기\'(또는 \'기본 브라우저로 열기\')를 누른 뒤 설치해 주세요.', '', true); return;
+    }
+    if(숨김){ el.hidden = true; return; }
+    $('itop-x').hidden = false;
+    if(설치요청){
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '시공 현장에서 아이콘 한 번으로 계산기를 열 수 있어요.', '홈 화면에 설치', false);
+      $('itop-btn').onclick = 설치누름;
+    }else if(아이폰){
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '아이폰은 Safari에서 아래 순서로 설치해 주세요.', '', false);
+      $('itop-ios').hidden = false;
+    }else{
+      set('📲 홈 화면에 설치하면 앱처럼 바로 열려요', '브라우저 메뉴(⋮ 또는 ≡)에서 \'홈 화면에 추가\' 또는 \'앱 설치\'를 눌러 주세요.', '', false);
+    }
+  }
+  $('itop-x').onclick = () => { 보관.set('install_hide', 1); 위설치표시(); };
+  async function 설치누름(){
+    if(!설치요청){ 알림('설치창을 열지 못했어요. 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); return; }
+    try{ 설치요청.prompt(); const c = await 설치요청.userChoice; if(c && c.outcome === 'dismissed') 알림('설치를 취소했어요. 다시 설치하려면 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); }
+    catch(e){ 알림('설치창을 열지 못했어요. 브라우저 메뉴(⋮)에서 홈 화면에 추가를 눌러 주세요', 5000); }
+    설치요청 = null; 설치표시();
+  }
   function 설치표시(){
-    const 보여 = 정보다참(판매자()) && !앱으로열림();
+    위설치표시();
+    const 보여 = 정보다참(판매자()) && !앱으로열림() && !설치됨;
     $('install').hidden = !보여; if(!보여) return;
     $('install-btn').hidden = !설치요청;
     $('install-ios').hidden = !(아이폰 && !설치요청);
     $('install-other').hidden = !!설치요청 || 아이폰;
   }
-  $('install-btn').onclick = async () => { if(!설치요청) return; 설치요청.prompt(); try{ await 설치요청.userChoice; }catch(e){} 설치요청 = null; 설치표시(); };
+  $('install-btn').onclick = 설치누름;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
   // ── 설정 ──
