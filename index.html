@@ -1035,7 +1035,8 @@ async function pickModel(key, 이전){
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
 // 안전방범망은 '옵션 고정하기' 뒤에도 가로·세로와 ③~⑥ 치수, 설치방향은 창마다 다시 넣음 (나머지 옵션만 고정)
 const 안전망 = k => /^안전방범망_/.test(k || '');
-const 건별옵션 = n => !!도면번호[n] || n === '설치방향';
+// 창마다 새로 넣는 옵션: 설치방향만 (③~⑥은 '옵션 고정하기'를 누르면 그대로 이어짐, 12/18 전무님)
+const 건별옵션 = n => n === '설치방향';
 // 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
 function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
 function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
@@ -1081,15 +1082,15 @@ function renderOpts(){
   }
   // 안전방범망: 실측 그림 → 바로 아래 ③~⑥ 치수 칸(한 줄에 2개) → 나머지 옵션
   const 도면먼저 = /^안전방범망_/.test(st.key);
-  // 옵션 고정 중에는 설치방향을 '3 옵션' 위, 가로·세로 바로 밑에 (12/18 전무님)
-  const 위로 = 도면먼저 && !!st.same;
+  // 안전방범망은 설치방향을 항상 '3 옵션' 위, 가로·세로 바로 밑에 (고정 눌러도 자리 안 바뀜, 12/18 전무님)
+  const 위로 = 도면먼저;
   let 치수줄 = null;
   if(도면먼저){
     const g = 실측그림();
     box.appendChild(g);
     if(보이는옵션().some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
   }
-  // 안전방범망 순서: ③~⑥ 치수 → 설치방향 → 나머지 옵션
+  // 안전방범망 순서: (가로·세로 밑) 설치방향 → ③~⑥ 치수 → 나머지 옵션
   const 보일순서 = 도면먼저 ? [...보이는옵션().filter(o => 도면번호[o.이름]), ...보이는옵션().filter(o => o.이름 === '설치방향'), ...보이는옵션().filter(o => !도면번호[o.이름] && o.이름 !== '설치방향')] : 보이는옵션();
   보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
@@ -1403,7 +1404,7 @@ function addToCart(stay){
   else st.cart.push(품);
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
-  // 안전방범망은 담을 때마다 ③~⑥·설치방향을 비움 → 다음 창에 이전 값이 몰래 따라 붙지 않게 (12/18 영상 확인)
+  // 안전방범망은 담을 때마다 설치방향을 비움 (③~⑥은 고정 중이면 그대로, 풀면 처음부터)
   if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); }
   renderCart(); steps(); schedule();
   if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
@@ -1415,7 +1416,7 @@ function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
   const 안전 = 안전망(st.key);
   const btn = $('same-btn');
-  // 안전방범망은 ③~⑥·설치방향이 비어도(창마다 새로 넣으니까) 나머지 옵션만 골랐으면 버튼을 계속 보여 줌 → 풀었다가 다시 고정할 수 있게
+  // 안전방범망은 설치방향이 비어도(창마다 새로 고르니까) 나머지 옵션·③~⑥만 채웠으면 버튼을 계속 보여 줌 → 풀었다가 다시 고정할 수 있게
   const 고정가능 = 안전
     ? 보이는옵션().filter(o => !건별옵션(o.이름)).every(o => (o.입력 && !o.필수) || st.opt[o.이름])
     : (옵션다고름() && (st.cart.length || 담을수있음));
@@ -1424,11 +1425,11 @@ function renderSame(){
   const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
   btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
   btn.textContent = 고정중 ? '✔ 옵션 고정됨 (누르면 풀기)' : '옵션 고정하기';
-  $('sec-opt').classList.toggle('folded', 고정중 && !안전);
-  $('sec-opt').classList.toggle('part', 고정중 && 안전);
+  $('sec-opt').classList.toggle('folded', 고정중);
+  $('sec-opt').classList.remove('part');
   $('opt-fold').hidden = !고정중;
   if(고정중){
-    const t = 보이는옵션().filter(o => !안전 || !건별옵션(o.이름)).map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
+    const t = 보이는옵션().filter(o => !건별옵션(o.이름)).map(o => st.opt[o.이름] ? (도면번호[o.이름] ? o.이름 + ' ' : '') + st.opt[o.이름] : '').filter(Boolean).join(' · ');
     $('opt-fold-t').textContent = (안전 ? '고정된 옵션' : '같은 옵션') + (t ? ': ' + t : '');
   }
 }
@@ -1440,7 +1441,7 @@ $('same-btn').addEventListener('click', () => {
   if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
   if(st.cart.length > 담기전 && window.토스트) 토스트('지금 치수를 주문 목록에 담았고, 옵션은 그대로 고정했어요');
   st.same = true;
-  // 안전방범망: 가로·세로·③~⑥·설치방향은 창마다 다르니 비워서 다시 넣게 함
+  // 안전방범망: 가로·세로·설치방향은 창마다 다르니 비워서 다시 넣게 함 (③~⑥은 고정)
   if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); schedule(); }
   renderSame();
   $('w').focus({preventScroll:true});
