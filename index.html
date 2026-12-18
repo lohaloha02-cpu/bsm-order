@@ -162,6 +162,8 @@
   .step-row .step{margin:0; align-items:center}
   .same-btn{display:inline-flex; align-items:center; justify-content:center; text-align:center; min-height:36px; border:2px solid var(--ink); background:var(--yellow); color:var(--ink); font:inherit; font-size:13px; font-weight:700; line-height:1; padding:0 12px; border-radius:10px; white-space:nowrap; cursor:pointer}
   .same-btn[hidden]{display:none}
+  .same-btn[aria-pressed="true"]{background:var(--ink); color:#fff}
+  #sec-opt.part .opt[data-fixed]{display:none}
   #sec-opt.folded #opts{display:none}
   #sec-opt.folded .step{margin-bottom:10px}
   .opt-fold{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#f6f6f6; color:#222; padding:10px 12px; border-radius:12px; font-size:14px}
@@ -1004,6 +1006,9 @@ async function pickModel(key, 이전){
 // ── 3. 옵션 ──
 // 안전방범망 실측 도면 번호 (외주 스킨 계산기와 같은 그림·번호)
 const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 간격:'⑥ ' };
+// 안전방범망은 '옵션 고정하기' 뒤에도 가로·세로와 ③~⑥ 치수, 설치방향은 창마다 다시 넣음 (나머지 옵션만 고정)
+const 안전망 = k => /^안전방범망_/.test(k || '');
+const 건별옵션 = n => !!도면번호[n] || n === '설치방향';
 // 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
 function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
 function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
@@ -1055,9 +1060,11 @@ function renderOpts(){
     box.appendChild(g);
     if(보이는옵션().some(o => 도면번호[o.이름])){ 치수줄 = document.createElement('div'); 치수줄.className = 'pair'; box.appendChild(치수줄); }
   }
-  const 보일순서 = 도면먼저 ? [...보이는옵션().filter(o => 도면번호[o.이름]), ...보이는옵션().filter(o => !도면번호[o.이름])] : 보이는옵션();
+  // 안전방범망 순서: ③~⑥ 치수 → 설치방향 → 나머지 옵션
+  const 보일순서 = 도면먼저 ? [...보이는옵션().filter(o => 도면번호[o.이름]), ...보이는옵션().filter(o => o.이름 === '설치방향'), ...보이는옵션().filter(o => !도면번호[o.이름] && o.이름 !== '설치방향')] : 보이는옵션();
   보일순서.forEach(o => {
     const wrap = document.createElement('div'); wrap.className = 'opt';
+    if(도면먼저 && !건별옵션(o.이름)) wrap.dataset.fixed = '1';
     const lab = document.createElement('p'); lab.className = 'label';
     lab.innerHTML = '';
     lab.append((도면번호[o.이름] || '') + o.이름 + ' ');
@@ -1365,6 +1372,7 @@ function addToCart(stay){
   else st.cart.push(품);
   // 다음 품목을 위해 치수만 비움 (제품·옵션은 그대로 두어 같은 제품 여러 개를 빨리 담게)
   st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; setQ(1);
+  if(st.same && 안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); }
   renderCart(); steps(); schedule();
   if(!stay) setTimeout(() => $('sec-cart').scrollIntoView({behavior:'smooth', block:'start'}), 80);
 }
@@ -1373,19 +1381,30 @@ function addToCart(stay){
 function 옵션다고름(){ return !간격불가() && !(형태짝(st.key) && !st.형태) && 보이는옵션().every(o => (o.입력 && !o.필수) || st.opt[o.이름]); }
 function renderSame(){
   const 담을수있음 = st.phase === 'done' && st.result && st.result.상태 === 'ok';
-  $('same-btn').hidden = !(st.key && 옵션다고름() && (st.cart.length || 담을수있음));
-  const f = !!(st.same && st.key && 옵션다고름());
-  $('sec-opt').classList.toggle('folded', f);
-  $('opt-fold').hidden = !f;
-  if(f){
-    const t = 보이는옵션().map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
-    $('opt-fold-t').textContent = '같은 옵션' + (t ? ': ' + t : '');
+  const 안전 = 안전망(st.key);
+  const btn = $('same-btn');
+  btn.hidden = !(st.key && ((안전 && st.same) || (옵션다고름() && (st.cart.length || 담을수있음))));
+  // 고정 중이면 눌린 모양(검정)·'✔ 옵션 고정됨', 아니면 노랑·'옵션 고정하기'
+  const 고정중 = !!(st.same && st.key && (안전 || 옵션다고름()));
+  btn.setAttribute('aria-pressed', 고정중 ? 'true' : 'false');
+  btn.textContent = 고정중 ? '✔ 옵션 고정됨 (누르면 풀기)' : '옵션 고정하기';
+  $('sec-opt').classList.toggle('folded', 고정중 && !안전);
+  $('sec-opt').classList.toggle('part', 고정중 && 안전);
+  $('opt-fold').hidden = !고정중;
+  if(고정중){
+    const t = 보이는옵션().filter(o => !안전 || !건별옵션(o.이름)).map(o => st.opt[o.이름]).filter(Boolean).join(' · ');
+    $('opt-fold-t').textContent = (안전 ? '고정된 옵션' : '같은 옵션') + (t ? ': ' + t : '');
   }
 }
 $('same-btn').addEventListener('click', () => {
+  // 이미 고정 중이면 풀기
+  if(st.same){ st.same = false; renderSame(); return; }
   // 지금 치수에 가격이 나와 있으면 먼저 담고, 새 치수를 받을 준비
   if(st.phase === 'done' && st.result && st.result.상태 === 'ok' && st.w && st.h) addToCart(true);
-  st.same = true; renderSame();
+  st.same = true;
+  // 안전방범망: 가로·세로·③~⑥·설치방향은 창마다 다르니 비워서 다시 넣게 함
+  if(안전망(st.key)){ 보이는옵션().forEach(o => { if(건별옵션(o.이름)) delete st.opt[o.이름]; }); renderOpts(); schedule(); }
+  renderSame();
   $('w').focus({preventScroll:true});
   setTimeout(sizeTop, 280);
 });
