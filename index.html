@@ -1380,7 +1380,12 @@ if('IntersectionObserver' in window){
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
-  if(act === 'add') addToCart();
+  if(act === 'add'){
+    // 옵션 고정 중이면 주문 목록으로 넘어가지 않고 치수·수량에서 계속 입력 (12/18 전무님)
+    const 고정중담기 = !!st.same;
+    addToCart(고정중담기);
+    if(고정중담기){ window.토스트 && 토스트('주문 목록에 담았어요 · 다음 치수를 넣어 주세요'); setTimeout(() => { sizeTop(); $('w').focus({preventScroll:true}); }, 120); }
+  }
   else if(act === 'goopt'){ const n = 안고른옵션()[0]; const g = n && [...document.querySelectorAll('#opts [role=group], #opts input, #size-dir [role=group]')].find(x => x.getAttribute('aria-label') === n); (g || $('sec-opt')).scrollIntoView({behavior:'smooth', block:'center'}); if(g && g.tagName === 'INPUT') setTimeout(() => g.focus({preventScroll:true}), 350); }
   else if(act === 'goship') $('sec-ship').scrollIntoView({behavior:'smooth', block:'start'});
   else if(act === 'goquote') $('qOpenBtn').click();
