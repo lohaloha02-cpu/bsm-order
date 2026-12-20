@@ -2719,5 +2719,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   function alertBox(t){ const el = document.getElementById('qToast'); if(el){ el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); } }
 })();
 </script>
+<!-- 효과음 C 계산기 (12/21 전무님 확인) -->
+<script src="sfx.js"></script><script src="sfx-hooks.js"></script>
 </body>
 </html>
