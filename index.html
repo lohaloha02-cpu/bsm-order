@@ -1128,7 +1128,7 @@ function renderOpts(){
       f.appendChild(inp); wrap.appendChild(f);
     }else{
       const c = document.createElement('div'); c.className = 'chips'; c.setAttribute('role','group'); c.setAttribute('aria-label', o.이름);
-      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; 마지막고른 = o.이름; if(위로 && o.이름 === '설치방향') renderOpts(); else 자리지키기(renderOpts); schedule(); }); b.dataset.v = v; c.appendChild(b); });
+      o.선택값.forEach(v => { const b = chip(v, st.opt[o.이름] === v, () => { st.opt[o.이름] = v; 마지막고른 = o.이름; if(위로 && o.이름 === '설치방향') renderOpts(); else 자리지키기(renderOpts); schedule(); }); b.dataset.v = v; if(o.가감 && o.가감[v]) b.dataset.g = o.가감[v]; c.appendChild(b); });
       wrap.appendChild(c);
     }
     if(위로 && o.이름 === '설치방향'){ $('size-dir').appendChild(wrap); $('size-dir').hidden = false; }
@@ -1354,7 +1354,8 @@ function 차액계산(){
   if(!품목.length){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); return; }
   ask({요청:'판매가', 품목}).then(r => {
     if(my !== 차액seq) return;
-    if(!r || r.상태 !== 'ok' || !Array.isArray(r.품목)){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); return; }
+    // 12/21: 옵션 하나가 이 치수로 안 되면(예: 아마존 미세발수 1,000×500까지) 창구가 '품목 오류'로 답함 → 그래도 되는 옵션들 차액은 보여 줌 (한 줄씩 상태를 봄)
+    if(!r || !Array.isArray(r.품목)){ 차액 = {}; $('opts').classList.remove('stale'); 차액표시(); return; }
     const 기준 = {};
     뜻.forEach((t, i) => { const x = r.품목[i]; if(t.기 && x && x.상태 === 'ok') 기준[t.이름] = x.판매가; });
     // 빠르게(12/20): 이 답들은 '그 옵션으로 바꿨을 때 1개 판매가' 그 자체 → 수량 1일 때의 가격기억에 넣어 둠
@@ -1376,9 +1377,12 @@ function 차액붙이기(){
       if(b.dataset.v == null) return;
       const d = 차액[n + '|' + b.dataset.v];
       let m = b.querySelector('small.plus');
-      if(!d){ if(m) m.remove(); return; }
+      // 12/21 사장님: 옵션트리처럼 '+15%'·'+20,000원' 표시. 치수 넣기 전에도 보이고, 금액이 나오면 실제 차이 금액을 같이 보여 줌
+      const g = b.dataset.g || '', 퍼센트 = (g.match(/[+-][\d.]+%/) || [''])[0].replace(/^-/, '−');
+      const 글 = d ? (퍼센트 ? 퍼센트 + ' · ' : '') + (d > 0 ? '+' : '−') + won(Math.abs(d)) : g.replace(/^-/, '−');
+      if(!글){ if(m) m.remove(); return; }
       if(!m){ m = document.createElement('small'); m.className = 'plus'; b.append(m); }
-      m.textContent = (d > 0 ? '+' : '−') + won(Math.abs(d));
+      m.textContent = 글;
     });
   });
 }
