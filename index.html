@@ -2125,16 +2125,16 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
     x.fillStyle = 노랑; x.fillRect(0, 0, W, 14);
     let y = P + 20;
-    if(o.로고 && o.모양 === '원'){ // 동그란 사진 + 상호, 가운데
-      const D = 220, cx = W / 2, cy = y + 14 + D / 2, im = o.로고, sq = Math.min(im.width, im.height);
-      글('견적일  ' + o.날짜, W - P, y + 22, 24, 500, 회색, 'right');
-      글('No. ' + o.번호, W - P, y + 56, 22, 500, 회색, 'right');
+    if(o.로고 && o.모양 === '원'){ // 동그란 사진은 왼쪽, 상호는 그 옆 (12/21 전무님: 가운데에 크게 두면 견적서가 너무 밑으로 내려감)
+      const D = 132, cx = P + D / 2, cy = y + D / 2, im = o.로고, sq = Math.min(im.width, im.height);
       x.save(); x.beginPath(); x.arc(cx, cy, D / 2, 0, Math.PI * 2); x.closePath(); x.clip();
       x.drawImage(im, (im.width - sq) / 2, (im.height - sq) / 2, sq, sq, cx - D / 2, cy - D / 2, D, D); x.restore();
-      x.beginPath(); x.arc(cx, cy, D / 2 + 4, 0, Math.PI * 2); x.strokeStyle = 노랑; x.lineWidth = 8; x.stroke();
-      y = cy + D / 2 + 26;
-      줄나눔(s.상호, 안 - 120, 42, 700).slice(0, 2).forEach((t, i) => 글(t, cx, y + 44 + i * 50, 42, 700, 검정, 'center'));
-      y += 44 + (Math.min(2, 줄나눔(s.상호, 안 - 120, 42, 700).length) - 1) * 50 + 110;
+      x.beginPath(); x.arc(cx, cy, D / 2 + 3, 0, Math.PI * 2); x.strokeStyle = 노랑; x.lineWidth = 6; x.stroke();
+      const 줄 = 줄나눔(s.상호, 안 - D - 30 - 300, 38, 700).slice(0, 2);
+      줄.forEach((t, i) => 글(t, P + D + 30, cy + 14 - (줄.length - 1) * 23 + i * 46, 38, 700));
+      글('견적일  ' + o.날짜, W - P, cy - 6, 24, 500, 회색, 'right');
+      글('No. ' + o.번호, W - P, cy + 28, 22, 500, 회색, 'right');
+      y += D + 60;
     } else if(o.로고){ // 로고가 있으면 상호 글자 대신 로고만 (상호는 아래 공급자 칸에 있음)
       const k = Math.min(420 / o.로고.width, 140 / o.로고.height), lw = o.로고.width * k, lh = o.로고.height * k, 가운데 = y + Math.max(lh, 80) / 2;
       x.drawImage(o.로고, P, y + (Math.max(lh, 80) - lh) / 2, lw, lh);
