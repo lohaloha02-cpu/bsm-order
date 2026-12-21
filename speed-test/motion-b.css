@@ -1,0 +1,24 @@
+/* 방사몰계산기 움직임 시안 B "착착" — 계산기 숫자판 (전무님 선택 2026-12-20) */
+
+.mb-col,.mb-ch{display:inline-block;height:1.1em;line-height:1.1em;vertical-align:bottom;white-space:pre}
+.mb-col{overflow:hidden;text-align:center;-webkit-user-select:none;user-select:none}
+.mb-reel{display:block;transition:transform .16s cubic-bezier(.3,.7,.3,1)}
+.mb-reel i{display:block;font-style:normal;height:1.7em;line-height:1.7em}
+.chip{transition:background .1s,color .1s,transform .1s,border-color .1s}
+.chip:active{transform:translateY(2px)}
+.price-row.total{position:relative}
+.mb-stamp{position:absolute;left:44px;top:18px;font-size:12px;font-weight:700;line-height:1;color:var(--ink);background:var(--yellow);border-radius:6px;padding:4px 7px;pointer-events:none;animation:mbStamp .22s cubic-bezier(.2,.9,.3,1.3) forwards}
+
+.mb-stamp.inl{position:static;display:inline-block;margin-left:8px;vertical-align:1px}
+.mb-stamp.still{animation:none;opacity:1;transform:rotate(-4deg)}
+.mb-stamp.out{opacity:0 !important;transition:opacity .2s}
+@keyframes mbStamp{from{opacity:0;transform:scale(1.6) rotate(-8deg)}to{opacity:1;transform:rotate(-4deg)}}
+.mb-miss .label{color:var(--orange)}
+.mb-miss{animation:mbNudge .26s ease}
+@keyframes mbNudge{25%{transform:translateX(-5px)}75%{transform:translateX(4px)}}
+#bar.mb-tick{animation:mbTick .18s ease-out}
+@keyframes mbTick{40%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.mb-reel,.chip{transition:none}.mb-stamp,.mb-miss,#bar.mb-tick{animation:none}.mb-stamp{opacity:1}.chip:active{transform:none}}
+/* 계산기 본문의 '.price-row span'(작은 회색 글자) 같은 규칙이 숫자판·도장에 묻지 않게 막음 */
+:is(#summary,#bar,#dim-price) :is(.mb-col,.mb-ch,.mb-reel,.mb-reel i){font-size:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;margin:0;padding:0;background:none}
+:is(#summary,#bar) .mb-stamp{font-size:12px;font-weight:700;color:var(--ink);background:var(--yellow)}
