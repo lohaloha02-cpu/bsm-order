@@ -1008,8 +1008,13 @@ function renderModels(){
     box.appendChild(chip(이름, !!지금 && 지금.base === 짝.base, () => { if(지금 && 지금.base === 짝.base) return; st.형태 = null; pickModel(짝.base + '_' + 형태들(짝.base)[0]); }, 품절인가(p.제품키)));
   });
 }
+// 제품(이름)이 바뀌면 가로·세로를 비움 (12/21 전무님). 형태만 바꾸거나 담은 품목을 고칠 때(이전 옵션을 넘길 때)는 그대로 둠
+let 치수제품 = null;
 async function pickModel(key, 이전){
   if(품절인가(key)){ 품절안내(); return; }
+  const 이제품 = key + '|' + (st.mk || '');
+  if(!이전 && 치수제품 && 치수제품 !== 이제품 && (st.w || st.h)){ st.w = ''; st.h = ''; $('w').value = ''; $('h').value = ''; }
+  치수제품 = 이제품;
   st.key = key; renderModels();
   st.opt = {}; st.optDefs = []; st.same = false;
   $('opts').innerHTML = '<p class="empty">옵션을 불러오는 중…</p>';
