@@ -1379,7 +1379,8 @@ function 차액붙이기(){
       let m = b.querySelector('small.plus');
       // 12/21 사장님: 옵션트리처럼 '+15%'·'+20,000원' 표시. 치수 넣기 전에도 보이고, 금액이 나오면 실제 차이 금액을 같이 보여 줌
       const g = b.dataset.g || '', 퍼센트 = (g.match(/[+-][\d.]+%/) || [''])[0].replace(/^-/, '−');
-      const 글 = d ? (퍼센트 ? 퍼센트 + ' · ' : '') + (d > 0 ? '+' : '−') + won(Math.abs(d)) : g.replace(/^-/, '−');
+      // 12/21 전무님: 퍼센트로 붙는 옵션은 퍼센트만 보임 (금액은 치수마다 바뀌어 헷갈림). 고정 금액 옵션만 금액을 보임
+      const 글 = 퍼센트 ? 퍼센트 : d ? (d > 0 ? '+' : '−') + won(Math.abs(d)) : g.replace(/^-/, '−');
       if(!글){ if(m) m.remove(); return; }
       if(!m){ m = document.createElement('small'); m.className = 'plus'; b.append(m); }
       m.textContent = 글;
