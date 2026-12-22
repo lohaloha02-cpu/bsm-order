@@ -436,7 +436,7 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo" id="qSave" type="button">이미지 저장</button><button class="qgo dark" id="qShare" type="button">공유</button></div>
-      <div class="qacct" id="qAcct"><p class="qacct-t" id="qAcctT"></p><button class="qgo qacct-b" id="qAcctSend" type="button">계좌 글 보내기</button><p class="qacct-h">카톡은 이미지와 글을 한 번에 못 받아요. 이미지를 보낸 뒤 이 단추로 계좌 글을 한 번 더 보내 주세요.</p></div>
+      <div class="qacct" id="qAcct"><p class="qacct-t" id="qAcctT"></p><button class="qgo qacct-b" id="qAcctSend" type="button">입금계좌 안내 보내기</button><p class="qacct-h">카톡은 이미지와 글을 한 번에 못 받아요. 이미지를 보낸 뒤 이 단추로 입금계좌 안내를 한 번 더 보내 주세요.</p></div>
       <button class="qback" id="qBack" type="button">← 다시 고치기</button>
       <p class="qnote">저장·공유 버튼이 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
     </div>
@@ -1358,8 +1358,8 @@
   $('qAcctSend').onclick = function () {
     if (!견.계좌글) return;
     var t = 견.계좌글;
-    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (e && e.name !== 'AbortError') { 글복사(t); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요'); } });
-    else { 글복사(t); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요'); }
+    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (e && e.name !== 'AbortError') { 글복사(t); 알림('입금계좌 안내를 복사했어요. 대화창에 붙여 넣어 주세요'); } });
+    else { 글복사(t); 알림('입금계좌 안내를 복사했어요. 대화창에 붙여 넣어 주세요'); }
   };
   $('qShare').onclick = function () {
     if (!견.blob) return;
@@ -1367,7 +1367,7 @@
     var f = null;
     try { f = new File([견.blob], 견.파일, { type: 'image/png' }); } catch (e) {}
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: '견적서' }).then(function () { 알림('계좌 글도 복사해 뒀어요. 대화창에 붙여 넣어 주세요'); }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+      navigator.share({ files: [f], title: '견적서' }).then(function () { 알림('입금계좌 안내도 복사해 뒀어요. 대화창에 붙여 넣어 주세요'); }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     } else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요');
   };
 
