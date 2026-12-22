@@ -253,6 +253,10 @@
   html[data-theme="dark"] .qgo.dark{background:#F1F1F1; color:#111}
   .qacts{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   .qacts .qgo{margin-top:14px}
+  .qacct{margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:14px}
+  .qacct-t{margin:0; white-space:pre-line; font-size:15px; line-height:1.6; user-select:text; -webkit-user-select:text}
+  .qacct .qacct-b{margin-top:12px; width:100%}
+  .qacct-h{margin:8px 0 0; font-size:13px; color:var(--muted)}
   .qback{display:block; margin:12px auto 0; font:inherit; font-size:15px; border:0; background:none; color:var(--muted); cursor:pointer; padding:8px}
   .qnote{margin:10px 0 0; font-size:12.5px; color:var(--muted); text-align:center}
   #qImg{display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line); background:#fff; margin-top:6px}
@@ -432,6 +436,7 @@
     <div id="qOut" hidden>
       <img id="qImg" alt="견적서 이미지">
       <div class="qacts"><button class="qgo" id="qSave" type="button">이미지 저장</button><button class="qgo dark" id="qShare" type="button">공유</button></div>
+      <div class="qacct" id="qAcct"><p class="qacct-t" id="qAcctT"></p><button class="qgo qacct-b" id="qAcctSend" type="button">계좌 글 보내기</button><p class="qacct-h">카톡은 이미지와 글을 한 번에 못 받아요. 이미지를 보낸 뒤 이 단추로 계좌 글을 한 번 더 보내 주세요.</p></div>
       <button class="qback" id="qBack" type="button">← 다시 고치기</button>
       <p class="qnote">저장·공유 버튼이 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
     </div>
@@ -1330,6 +1335,8 @@
         if (견.url) URL.revokeObjectURL(견.url);
         견.blob = blob; 견.url = URL.createObjectURL(blob);
         $('qImg').src = 견.url;
+        견.계좌글 = o.사업자.상호 + ' 입금 안내\n' + o.고객 + ' 님 견적 합계 ' + 쉼표_(o.합계) + '원' + (o.없이 ? '' : ' (부가세 포함)') + '\n입금 계좌: ' + o.계좌;
+        $('qAcctT').textContent = 견.계좌글;
         $('qForm').hidden = true; $('qOut').hidden = false;
         $('qWrap').querySelector('.qsheet').scrollTop = 0;
       }, 'image/png');
@@ -1343,12 +1350,24 @@
       알림('이미지를 저장했어요 (안 되면 이미지를 길게 눌러 저장)');
     } catch (e) { 알림('이미지를 길게 눌러 저장해 주세요'); }
   };
+  function 글복사(t) {
+    var 옛 = function () { try { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).catch(옛); return true; } } catch (e) {}
+    return 옛();
+  }
+  $('qAcctSend').onclick = function () {
+    if (!견.계좌글) return;
+    var t = 견.계좌글;
+    if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (e && e.name !== 'AbortError') { 글복사(t); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요'); } });
+    else { 글복사(t); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요'); }
+  };
   $('qShare').onclick = function () {
     if (!견.blob) return;
+    if (견.계좌글) 글복사(견.계좌글);
     var f = null;
     try { f = new File([견.blob], 견.파일, { type: 'image/png' }); } catch (e) {}
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: '견적서' }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+      navigator.share({ files: [f], title: '견적서' }).then(function () { 알림('계좌 글도 복사해 뒀어요. 대화창에 붙여 넣어 주세요'); }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     } else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요');
   };
 
