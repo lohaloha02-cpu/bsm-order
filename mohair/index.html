@@ -261,6 +261,8 @@
         <button class="btn k" id="qShare">카톡·문자로 보내기</button>
         <button class="btn line" id="qSave">이미지 저장</button>
       </div>
+      <div class="btns" id="qAccRow" hidden><button class="btn w" id="qAcc" style="border:2px solid var(--ink)">계좌 글 보내기</button></div>
+      <p class="tip" id="qAccTip" hidden>카톡은 그림과 글을 한 번에 못 받아요. 그림을 보낸 뒤 계좌 글도 보내 주세요.</p>
       <p class="tip">안 되면 견적서 그림을 길게 눌러 저장·공유해 주세요.</p>
       <div class="btns"><button class="btn w" id="qBack" style="border:1px solid var(--line)">다시 고치기</button></div>
     </div>
@@ -581,19 +583,27 @@
         $('qMake').disabled = false; $('qMake').textContent = '견적서 만들기';
         if(!blob){ $('qErr').textContent = '이미지를 만들지 못했어요. 다시 눌러 주세요.'; $('qErr').hidden = false; return; }
         if(견.url) URL.revokeObjectURL(견.url);
-        견.blob = blob; 견.url = URL.createObjectURL(blob); $('qImg').src = 견.url;
+        견.blob = blob; 견.url = URL.createObjectURL(blob); $('qImg').src = 견.url; 견.상호 = 상호; 견.계좌 = (판.계좌 || '').trim();
+        $('qAccRow').hidden = $('qAccTip').hidden = !견.계좌;
         $('qForm').hidden = true; $('qOut').hidden = false; $('qWrap').querySelector('.sheet').scrollTop = 0; 소리('done');
       }, 'image/png');
     });
   };
+  // 계좌 글: 상호·예약금·계좌만 (기준가·수당은 절대 넣지 않음). 카톡은 그림+글을 같이 받으면 글을 버려서 따로 보냄 (12/21)
+  const 계좌글 = () => 견.계좌 ? '[' + (견.상호 || '') + '] 예약금 안내\n예약금 ' + 쉼(예약금) + '원을 아래 계좌로 입금해 주세요.\n입금 계좌: ' + 견.계좌 : '';
+  const 계좌알림 = '계좌번호도 복사해 뒀어요. 이미지 보낸 뒤 대화창에 붙여 넣어 주세요';
+  function 계좌미리복사(){ const t = 계좌글(); return !!(t && 글복사(t)); }
+  $('qAcc').onclick = () => { const t = 계좌글(); if(!t) return;
+    if(navigator.share){ navigator.share({text: t}).catch(e => { if(e && e.name !== 'AbortError'){ if(글복사(t)){ 소리('add'); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요', 3500); } } }); return; }
+    if(글복사(t)){ 소리('add'); 알림('계좌 글을 복사했어요. 대화창에 붙여 넣어 주세요', 3500); } else 알림('복사가 안 돼요. 계좌를 직접 적어 보내 주세요'); };
   const 견적파일 = () => { try{ return new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){ return null; } };
   function 내려받기(){ try{ const a = document.createElement('a'); a.href = 견.url; a.download = 견.파일; document.body.appendChild(a); a.click(); a.remove(); 알림('이미지를 저장했어요 (안 되면 이미지를 길게 눌러 저장)'); }catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); } }
-  $('qSave').onclick = () => { if(!견.blob) return; const f = 아이폰 ? 견적파일() : null;
-    if(f && navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); }); return; }
-    내려받기(); };
-  $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일();
-    if(f && navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); }); return; }
-    알림('이 브라우저는 바로 공유가 안 돼요. 저장한 뒤 카톡으로 보내 주세요', 3500); 내려받기(); };
+  $('qSave').onclick = () => { if(!견.blob) return; const f = 아이폰 ? 견적파일() : null; const 복사 = 계좌미리복사();
+    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share({files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); }); return; }
+    내려받기(); if(복사) 알림('이미지를 저장했어요. ' + 계좌알림, 4500); };
+  $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일(); const 복사 = 계좌미리복사();
+    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share({files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); }); return; }
+    내려받기(); 알림('이 브라우저는 바로 공유가 안 돼요. 저장한 뒤 카톡으로 보내 주세요' + (복사 ? '. 계좌번호도 복사해 뒀어요' : ''), 4500); };
 
   // ── 소리 켜기/끄기 단추 (방사몰계산기와 같음) ──
   if(window.sfx){
