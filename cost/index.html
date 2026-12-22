@@ -1367,7 +1367,7 @@
     var f = null;
     try { f = new File([견.blob], 견.파일, { type: 'image/png' }); } catch (e) {}
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: '견적서' }).then(function () { 알림('입금계좌 안내도 복사해 뒀어요. 대화창에 붙여 넣어 주세요'); }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
+      navigator.share(견.계좌글 ? { files: [f], title: '견적서', text: 견.계좌글 } : { files: [f], title: '견적서' }).then(function () { 알림('입금계좌 안내도 복사해 뒀어요. 대화창에 붙여 넣어 주세요'); }).catch(function (e) { if (e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); });
     } else 알림('이 화면에선 바로 공유가 안 돼요. 이미지를 길게 눌러 공유해 주세요');
   };
 

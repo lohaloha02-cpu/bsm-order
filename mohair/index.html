@@ -599,10 +599,10 @@
   const 견적파일 = () => { try{ return new File([견.blob], 견.파일, {type:'image/png'}); }catch(e){ return null; } };
   function 내려받기(){ try{ const a = document.createElement('a'); a.href = 견.url; a.download = 견.파일; document.body.appendChild(a); a.click(); a.remove(); 알림('이미지를 저장했어요 (안 되면 이미지를 길게 눌러 저장)'); }catch(e){ 알림('이미지를 길게 눌러 저장해 주세요'); } }
   $('qSave').onclick = () => { if(!견.blob) return; const f = 아이폰 ? 견적파일() : null; const 복사 = 계좌미리복사();
-    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share({files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); }); return; }
+    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share(계좌글() ? {files:[f], text: 계좌글()} : {files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 저장해 주세요'); }); return; }
     내려받기(); if(복사) 알림('이미지를 저장했어요. ' + 계좌알림, 4500); };
   $('qShare').onclick = () => { if(!견.blob) return; const f = 견적파일(); const 복사 = 계좌미리복사();
-    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share({files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); }); return; }
+    if(f && navigator.canShare && navigator.canShare({files:[f]})){ if(복사) 알림(계좌알림, 4500); navigator.share(계좌글() ? {files:[f], text: 계좌글()} : {files:[f]}).then(() => { if(복사) 알림(계좌알림, 4500); }).catch(e => { if(e && e.name !== 'AbortError') 알림('이미지를 길게 눌러 공유해 주세요'); }); return; }
     내려받기(); 알림('이 브라우저는 바로 공유가 안 돼요. 저장한 뒤 카톡으로 보내 주세요' + (복사 ? '. 계좌번호도 복사해 뒀어요' : ''), 4500); };
 
   // ── 소리 켜기/끄기 단추 (방사몰계산기와 같음) ──
