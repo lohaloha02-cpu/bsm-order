@@ -358,8 +358,42 @@
   .qtoast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--yellow); padding:10px 16px; border-radius:999px; font-size:14px; z-index:70; max-width:90vw; text-align:center}
   body.notcalc .bar{display:none !important}
   /* ── 상품 찾기 (12/15 전무님): 전체 상품 검색 · 방충망 망 단가 · 제조사 가격 비교 ── */
-  .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
-  @media (max-width:420px){ .tabs{gap:4px; padding:10px 10px 8px} .tabs button{font-size:12.5px} }
+  /* 탭 6개(12/23 통계): 좁은 휴대폰에서도 한 줄 — 글자 길이만큼 폭을 나눔 */
+  .tabs{display:flex}
+  .tabs[hidden]{display:none}
+  .tabs button{flex:1 1 auto; padding:0 6px}
+  @media (max-width:420px){ .tabs{gap:4px; padding:10px 10px 8px} .tabs button{font-size:12.5px; padding:0 3px} }
+  /* 통계 (12/23) */
+  .t-nav{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px}
+  .t-nav b{font-size:18px}
+  .t-nav button{font:inherit; font-size:20px; width:44px; height:44px; border:0; border-radius:12px; background:var(--soft); color:var(--ink); cursor:pointer}
+  .t-nav button:disabled{opacity:.3; cursor:default}
+  .t-sum{display:grid; gap:0; margin:8px 0 0}
+  .t-sum div{display:flex; align-items:baseline; gap:8px; padding:12px 0; border-bottom:1px solid var(--line)}
+  .t-sum dt{font-size:14.5px; display:flex; align-items:center; gap:7px; white-space:nowrap}
+  .t-sum dt small{font-size:12.5px; color:var(--muted)}
+  .t-sum dd{margin:0 0 0 auto; font-size:19px; font-weight:700; white-space:nowrap}
+  .t-sum .left{border-bottom:0} .t-sum .left dd{font-size:23px}
+  .t-dot{width:10px; height:10px; border-radius:3px; flex:none; display:inline-block}
+  .t-dot.s,.t-bars i.s{background:#2563C9} .t-dot.b,.t-bars i.b{background:#C98F00}
+  .t-chart{margin-top:10px}
+  .t-leg{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; color:var(--muted); align-items:center}
+  .t-leg span{display:flex; align-items:center; gap:5px} .t-leg em{margin-left:auto; font-style:normal}
+  .t-bars{display:flex; gap:4px; margin-top:8px}
+  .t-bars button{flex:1; min-width:0; font:inherit; border:0; background:none; padding:4px 0; border-radius:10px; cursor:pointer; color:var(--muted)}
+  .t-bars button[aria-current]{background:var(--soft); color:var(--ink); font-weight:700}
+  .t-bars .col{height:110px; display:flex; align-items:flex-end; justify-content:center; gap:2px; border-bottom:1px solid var(--line)}
+  .t-bars i{width:38%; max-width:16px; border-radius:4px 4px 0 0}
+  .t-bars small{display:block; font-size:12px; margin-top:4px}
+  .t-list{list-style:none; margin:6px 0 0; padding:0}
+  .t-list li{display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line)}
+  .t-list li:last-child{border-bottom:0}
+  .t-list li>span{min-width:0; flex:1; display:grid} .t-list b{font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .t-list small{font-size:12.5px; color:var(--muted)}
+  .t-list em{font-style:normal; font-weight:700; font-size:15.5px; white-space:nowrap}
+  .t-list button{font:inherit; font-size:12.5px; min-height:40px; padding:0 8px; border:0; border-radius:9px; background:var(--soft); color:var(--muted); cursor:pointer; white-space:nowrap}
+  .t-list button[data-ok]{background:var(--warn-bg); color:var(--warn); font-weight:700}
+  .t-list .none{display:block; padding:18px 0; text-align:center; font-size:14px; color:var(--muted)}
   #v-find{max-width:1080px}
   .flay{display:grid; gap:14px}
   .flay > *{min-width:0}
@@ -504,6 +538,7 @@
   <button type="button" role="tab" data-v="find" aria-selected="false">상품 찾기</button>
   <button type="button" role="tab" data-v="quotes" aria-selected="false">견적 기록</button>
   <button type="button" role="tab" data-v="orders" aria-selected="false">내 주문</button>
+  <button type="button" role="tab" data-v="stats" aria-selected="false">통계</button>
   <button type="button" role="tab" data-v="settings" aria-selected="false">설정</button>
 </nav>
 
@@ -664,6 +699,27 @@
     <ul class="list" id="o-list"></ul>
     <button type="button" class="qgo line" id="o-reload">새로고침</button>
   </div>
+  <div class="view" id="v-stats" hidden>
+    <div><h3>통계</h3><p class="vlead">내 고객에게 결제받은 금액(매출)과 방사몰에 주문한 금액(매입)이에요.</p></div>
+    <section class="card">
+      <div class="qseg" id="tUnit" role="group" aria-label="기간 단위"><button type="button" class="chip" data-u="월" aria-pressed="true">월별</button><button type="button" class="chip" data-u="년" aria-pressed="false">연도별</button></div>
+      <div class="t-nav"><button type="button" id="tPrev" aria-label="이전">‹</button><b id="tWhen" aria-live="polite"></b><button type="button" id="tNext" aria-label="다음">›</button></div>
+      <dl class="t-sum">
+        <div><dt><i class="t-dot s"></i>매출 <small id="tSellN"></small></dt><dd id="tSell"></dd></div>
+        <div><dt><i class="t-dot b"></i>매입 <small id="tBuyN"></small></dt><dd id="tBuy"></dd></div>
+        <div class="left"><dt>매출 − 매입</dt><dd id="tLeft"></dd></div>
+      </dl>
+      <div class="t-chart" id="tChart" hidden>
+        <div class="t-leg"><span><i class="t-dot s"></i>매출</span><span><i class="t-dot b"></i>매입</span><em id="tMax"></em></div>
+        <div class="t-bars" id="tBars"></div>
+      </div>
+      <p class="qnote" id="tMsg" hidden></p>
+      <p class="qnote">실제로 받은 금액과 방사몰 입금액 기준이에요(세금계산서를 발행하면 부가세 포함). 시공비·운반비 같은 다른 비용은 계산에 넣지 않았어요. 취소된 주문은 빼고, 홈페이지에서 직접 한 주문은 들어 있지 않아요.</p>
+    </section>
+    <section class="card"><h3>매출 (받은 결제)</h3><ul class="t-list" id="tSales"></ul><button type="button" class="qgo line" id="tAdd">매출 직접 넣기</button>
+      <p class="qnote">매출은 이 휴대폰에만 저장되고 방사몰에는 보내지 않아요. 휴대폰을 바꾸거나 브라우저 기록을 지우면 없어져요.</p></section>
+    <section class="card"><h3>매입 (방사몰 주문)</h3><ul class="t-list" id="tOrders"></ul></section>
+  </div>
   <div class="view" id="v-settings" hidden>
     <p class="onboard" id="onboard" hidden>처음 한 번만 내 사업자 정보를 넣어 주세요. 내 고객에게 보내는 견적서에 들어가요.</p>
     <div class="install" id="install" hidden>
@@ -755,6 +811,18 @@
       <button class="qgo line" id="qBack" type="button">견적서 수정</button>
       <p class="qnote">견적 기록에 저장됐어요. 저장·공유가 안 되면 이미지를 길게 눌러 저장하거나 공유하세요.</p>
     </div>
+  </div>
+</div>
+<div class="qwrap" id="pWrap" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="qsheet">
+    <div class="qhead"><h2 id="pTitle">결제 받음</h2><button class="qx" id="pClose" type="button" aria-label="닫기">✕</button></div>
+    <p class="qinfo" id="pInfo"></p>
+    <div id="pNameBox"><label class="qlab" for="pName">고객 이름 또는 현장 (안 써도 돼요)</label><input class="qin" id="pName" maxlength="30" autocomplete="off"></div>
+    <label class="qlab" for="pAmt">받은 금액 (원)</label><input class="qin" id="pAmt" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="예: 500,000">
+    <p class="qsub">계약금·잔금을 나눠 받으면 받을 때마다 넣어 주세요.</p>
+    <label class="qlab" for="pDate">받은 날짜</label><input class="qin" id="pDate" type="date">
+    <p class="qerr" id="pErr" hidden></p>
+    <button class="qgo" id="pSave" type="button">매출에 넣기</button>
   </div>
 </div>
 <div class="qtoast" id="qToast" hidden></div>
@@ -1937,10 +2005,11 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     const calc = v === 'calc';
     document.querySelector('.hero').hidden = !calc; $('app').hidden = !calc;
     document.body.classList.toggle('notcalc', !calc);
-    ['find','quotes','orders','settings'].forEach(k => $('v-' + k).hidden = k !== v);
+    ['find','quotes','orders','stats','settings'].forEach(k => $('v-' + k).hidden = k !== v);
     if(v === 'find') 상품찾기열기();
     if(v === 'quotes') 기록그리기();
     if(v === 'orders') 주문불러오기();
+    if(v === 'stats') 통계.보이기();
     if(v === 'settings') 설정채우기();
     scrollTo({top:0});
   }
@@ -2124,7 +2193,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
     if(처음 && $('install').hidden) 화면('calc'); else if(처음) scrollTo({top:0, behavior:'smooth'});
   };
   $('set-out').onclick = () => {
-    try{ ['member_k', 'me_' + 열쇠.slice(0, 12)].forEach(k => localStorage.removeItem('bsm_' + k)); }catch(e){}
+    try{ ['member_k', 'me_' + 열쇠.slice(0, 12), 'orders_' + 열쇠.slice(0, 12)].forEach(k => localStorage.removeItem('bsm_' + k)); }catch(e){}
     location.href = location.pathname;
   };
 
@@ -2396,19 +2465,23 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
   $('qExt').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
 
   // ── 견적 기록 ──
+  // 결제 받음으로 표시한 견적 (12/23 통계)
+  function 결제딱지(r){ const 받 = 통계.받은돈(r.번호); return !받 ? '' : 받 >= r.합계 ? ' <span class="badge ok">결제 완료</span>' : ' <span class="badge wait">받은 금액 ' + 쉼(받) + '원</span>'; }
+  window.견적기록그리기 = () => 기록그리기();
   function 기록그리기(){
     const ul = $('q-list'), 기록 = 보관.get('quotes') || [];
     if(!기록.length){ ul.innerHTML = '<li class="empty-box">아직 만든 견적서가 없어요.<br>계산·주문 탭에서 품목을 담고 "내 고객에게 보낼 견적서 만들기"를 눌러 보세요.</li>'; return; }
     ul.innerHTML = 기록.map((r, i) => `<li class="item"><div class="top"><b>${esc(r.고객)} 님</b><span>${esc(r.날짜)}</span></div>
       <p class="mid">${esc(r.품목.map(x => x.이름 + ' ' + (일반(x) ? x.옵션글 || '' : 쉼(x.가로) + '×' + 쉼(x.세로)) + ' ×' + x.수량).join('\n'))}</p>
-      <p class="amt">${쉼(r.합계)}원 <span class="badge">${r.부가 === '없이' ? '부가세 없이' : '부가세 포함'}</span></p>
-      <div class="acts"><button type="button" class="main" data-a="order" data-i="${i}">이 품목으로 방사몰 주문</button><button type="button" data-a="open" data-i="${i}">견적서 다시 보기</button><button type="button" class="del" data-a="del" data-i="${i}">지우기</button></div></li>`).join('');
+      <p class="amt">${쉼(r.합계)}원 <span class="badge">${r.부가 === '없이' ? '부가세 없이' : '부가세 포함'}</span>${결제딱지(r)}</p>
+      <div class="acts"><button type="button" class="main" data-a="order" data-i="${i}">이 품목으로 방사몰 주문</button><button type="button" data-a="paid" data-i="${i}">결제 받음</button><button type="button" data-a="open" data-i="${i}">견적서 다시 보기</button><button type="button" class="del" data-a="del" data-i="${i}">지우기</button></div></li>`).join('');
   }
   $('q-list').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if(!b) return;
     const 기록 = 보관.get('quotes') || [], r = 기록[+b.dataset.i]; if(!r) return;
     if(b.dataset.a === 'del'){ 기록.splice(+b.dataset.i, 1); 보관.set('quotes', 기록); 기록그리기(); return; }
     if(b.dataset.a === 'open') return 열기(r);
+    if(b.dataset.a === 'paid') return 통계.결제넣기(r);
     // 견적 → 주문: 지금 가격으로 다시 계산해 주문 목록에 담음
     b.disabled = true; b.textContent = '가격 확인 중…';
     try{ await 견적으로주문(r); }
@@ -2840,6 +2913,8 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   function alertBox(t){ const el = document.getElementById('qToast'); if(el){ el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2400); } }
 })();
 </script>
+<!-- 통계: 매출·매입 (12/23 전무님) -->
+<script src="stats.js?v=1"></script>
 <!-- 효과음 C 계산기 (12/21 전무님 확인) -->
 <script src="sfx.js"></script><script src="sfx-hooks.js"></script>
 <!-- 움직임 B 착착 (12/21 전무님 확인) -->
