@@ -1128,13 +1128,13 @@ const 도면번호 = { 좌우깊이:'③ ', 상하깊이:'④ ', 두께:'⑤ ', 
 const 안전망 = k => /^안전방범망_/.test(k || '');
 // 창마다 새로 넣는 옵션: 설치방향만 (③~⑥은 '옵션 고정하기'를 누르면 그대로 이어짐, 12/18 전무님)
 const 건별옵션 = n => n === '설치방향';
-// 안전방범망 ⑥간격은 10mm 미만이면 제작 안 됨 (10mm는 설치 가능, 12/11 전무님)
-function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 10; }
-function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 10mm 미만은 제작 안 돼요'; return '(mm)'; }
+// 안전방범망 ⑥간격 = 레일 안쪽 라인~바깥창. 8mm까지 가능, 8mm 미만이면 제작 안 됨 (12/23 전무님)
+function 간격불가(){ if(!/^안전방범망_/.test(st.key||'')) return false; const v = st.opt['간격']; if(!v) return false; const n = parseFloat(String(v).replace(/[^0-9.]/g,'')); return isFinite(n) && n < 8; }
+function 필수안내(o, v){ if(!v) return '(mm) *'; if(o.이름 === '간격' && 간격불가()) return '· 8mm 미만은 제작 안 돼요'; return '(mm)'; }
   // 안전방범망 실측 그림 (방사몰계산기·원가계산기 같은 코드). 옵션 다시 그려도 보던 쪽 유지, 살짝 밀기는 처음 한 번만
   function 실측그림() {
     var g = document.createElement('figure'); g.className = 'guide';
-    g.innerHTML = '<div class="gs"><img src="guide/safety-top.png" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 가운데~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
+    g.innerHTML = '<div class="gs"><img src="guide/safety-top.png?v=2" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 안쪽 라인~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
       + '<button type="button" class="ga prev" aria-label="위에서 본 모습 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg></button><button type="button" class="ga next" aria-label="옆에서 본 모습 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4l8 8-8 8"/></svg></button>';
     var s = g.querySelector('.gs'), p = g.querySelector('.ga.prev'), n = g.querySelector('.ga.next');
     function 표시() { var e = s.scrollLeft > s.clientWidth / 3; p.hidden = !e; n.hidden = e; 실측그림.쪽 = e ? 1 : 0; }
@@ -1269,7 +1269,7 @@ function missing(){
   if(!st.w || !st.h) return '가로·세로를 mm로 넣어 주세요';
   // 아직 안 고른 옵션·③~⑥ 치수가 있어도 금액은 먼저 보여 줌 (가로·세로만 넣으면 금액, 담기 전에만 채우게 · 12/18 전무님)
   // ③~⑥ 필수 입력은 발주용이라 가격 계산에 안 쓰임(창구도 같음) → 안고른옵션()이 '담기' 때 막음
-  if(간격불가()) return '⑥ 간격은 10mm 이상 넣어 주세요 (10mm 미만은 제작 안 돼요)';
+  if(간격불가()) return '⑥ 간격은 8mm까지 가능해요 (8mm 미만은 제작 안 돼요)';
   return '';
 }
 // 1 → 2 → 3 차례로 보여 주기

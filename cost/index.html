@@ -452,7 +452,7 @@
   // 안전방범망 실측 칸 (그림 번호와 같게). 값은 견적서 옵션 줄에 같이 나감
   var 실측칸 = [['좌우깊이', '③'], ['상하깊이', '④'], ['두께', '⑤'], ['간격', '⑥']];
   function 실측대상(k) { return 분류of(k || '') === '안전방범망'; }
-  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n < 10 ? '10mm 미만은 설치 안 돼요' : ''; }
+  function 간격경고(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) && n < 8 ? '8mm 미만은 설치 안 돼요' : ''; }
   var 마진 = { mode: 'margin', 단위: 100 };
   var $ = function (id) { return document.getElementById(id); };
   var 원 = function (n) { return 쉼표_(n) + '원'; };
@@ -766,7 +766,7 @@
   // 안전방범망 실측 그림 (방사몰계산기·원가계산기 같은 코드). 옵션 다시 그려도 보던 쪽 유지, 살짝 밀기는 처음 한 번만
   function 실측그림() {
     var g = document.createElement('figure'); g.className = 'guide';
-    g.innerHTML = '<div class="gs"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-top.png" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 가운데~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
+    g.innerHTML = '<div class="gs"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-top.png?v=2" width="720" height="600" alt="위에서 본 모습: 6 간격(레일 안쪽 라인~바깥창), 3 좌우깊이, 1 가로(입력 완료)"><img src="https://lohaloha02-cpu.github.io/bsm-order/guide/safety-side.png" width="720" height="600" alt="옆에서 본 모습: 4 상하깊이, 5 두께(레일 두께), 2 세로(입력 완료)"></div>'
       + '<button type="button" class="ga prev" aria-label="위에서 본 모습 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8"/></svg></button><button type="button" class="ga next" aria-label="옆에서 본 모습 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4l8 8-8 8"/></svg></button>';
     var s = g.querySelector('.gs'), p = g.querySelector('.ga.prev'), n = g.querySelector('.ga.next');
     function 표시() { var e = s.scrollLeft > s.clientWidth / 3; p.hidden = !e; n.hidden = e; 실측그림.쪽 = e ? 1 : 0; }
