@@ -1,5 +1,6 @@
 // ── 방사몰계산기: 통계 (12/23 전무님) ──
-// 매출 = 내 고객에게 결제받은 금액. '결제 받음'으로 직접 표시한 것만 셈. 이 휴대폰에만 저장하고 방사몰로 보내지 않음.
+// 매출 = 내 고객에게 결제받은 금액. '결제 받음'으로 직접 표시한 것만 셈. 이 휴대폰에 저장.
+// 자동 백업 = 이용자가 켰을 때만 금액·날짜·견적번호를 접수 창구에 저장 (고객 이름은 안 보냄). 휴대폰이 바뀌어도 본인 확인만 하면 돌아옴.
 // 매입 = 방사몰계산기로 방사몰에 보낸 주문의 입금액 (접수 창구 '내주문', 취소 뺌).
 (function(){
   const 쉼 = n => Number(n || 0).toLocaleString('ko-KR');
@@ -9,13 +10,66 @@
   const 오늘 = () => { const t = new Date(); return t.getFullYear() + '-' + 두(t.getMonth() + 1) + '-' + 두(t.getDate()); };
   const 주문칸 = () => 'orders_' + 열쇠.slice(0, 12);
   const 소리 = n => { try{ window.sfx && window.sfx.play(n); }catch(e){} };
-  const 매출들 = () => { const a = 보관.get('sales'); return Array.isArray(a) ? a : []; };
+  // 매출은 거래처(링크)마다 따로 둠: 한 휴대폰에서 다른 업체로 들어와도 섞이거나 그쪽에 백업되지 않게
+  const 매출칸 = () => 'sales_' + 열쇠.slice(0, 12);
+  const 전부 = () => { const a = 보관.get(매출칸()); return Array.isArray(a) ? a : []; };   // 금액 0 = 지운 것 (백업에도 알려야 해서 남김)
+  const 매출들 = () => 전부().filter(x => x.금액 > 0);
   // 돈 기록이라 저장이 안 됐으면 꼭 알림 (보관.set 은 조용히 넘어감)
   function 매출저장(a){
-    try{ localStorage.setItem('bsm_sales', JSON.stringify(a)); return true; }
+    try{ localStorage.setItem('bsm_' + 매출칸(), JSON.stringify(a)); return true; }
     catch(e){ 토스트('휴대폰에 저장할 공간이 부족해서 기록하지 못했어요'); return false; }
   }
   const 받은돈 = 번호 => 매출들().filter(x => x.견적 === 번호).reduce((a, x) => a + x.금액, 0);
+
+  // ── 자동 백업 ──
+  // 켬: true/false, null = 아직 모름(창구에 안 물어봄). 창구가 백업을 모르는 옛 버전이면 칸을 숨김
+  const 백업칸 = () => 'sback_' + 열쇠.slice(0, 12);
+  let 백업글 = '', 백업차례 = Promise.resolve();
+  const 백업켬 = () => { const b = 보관.get(백업칸()); return b ? b.켬 : null; };
+  function 백업표시(){
+    const 켬 = 백업켬(); $('tBack').hidden = 켬 === null;
+    $('tBackBtn').textContent = 켬 ? '자동 백업 끄기' : '자동 백업 켜기'; $('tBackBtn').classList.toggle('light', !켬); $('tBackBtn').classList.toggle('line', !!켬);
+    $('tBackT').textContent = 켬 ? '자동 백업 켜짐' : '자동 백업 꺼짐';
+    $('tBackP').textContent = 켬 ? '휴대폰이 고장 나거나 바뀌어도, 새 휴대폰에서 본인 확인만 하면 매출이 돌아와요. 고객 이름은 방사몰에 보내지 않아서 새 휴대폰에서는 비어 있어요.'
+      : '지금은 매출이 이 휴대폰에만 있어서, 휴대폰이 고장 나거나 바뀌면 없어져요. 켜면 받은 금액·날짜·견적 번호가 방사몰에 저장돼요. 고객 이름은 보내지 않아요.';
+    $('tBackM').textContent = 백업글; $('tBackM').hidden = !백업글;
+  }
+  // 창구 것과 이 휴대폰 것을 합침. 하나씩 차례로 보냄
+  function 맞추기(더){ return 백업차례 = 백업차례.then(() => 맞추기하나(더 || {})); }
+  async function 맞추기하나(더){
+    if(!열쇠 || !st.pin) return false;
+    const 보냄 = 더.켜기 || (백업켬() && !더.끄기);   // 켜지 않았으면 매출을 보내지 않고 창구에 백업이 있는지만 물음
+    let r = null;
+    try{ r = await 접수(Object.assign({요청:'매출백업', 자료: 보냄 ? 전부().map(x => [x.id, x.날짜, x.금액, x.견적 || '']) : []}, 더)); }catch(e){}
+    if(!r || r.상태 !== 'ok' || typeof r.켜짐 !== 'boolean'){
+      if(r && r.상태 === '백업 가득') 백업글 = '백업할 자리가 가득 찼어요. 방사몰에 알려 주세요.';
+      else if(보냄 || 더.끄기) 백업글 = 더.끄기 ? '끄지 못했어요. 잠시 뒤 다시 눌러 주세요.' : '아직 백업하지 못했어요. 통계를 다시 열면 다시 보내요.';
+      백업표시(); return false;
+    }
+    if(r.켜짐){
+      const 표 = new Map(전부().map(x => [x.id, x])); let 바뀜 = false;
+      const 이름 = {}; (보관.get('quotes') || []).forEach(q => { 이름[q.번호] = q.고객; });
+      (r.자료 || []).forEach(([id, 날짜, 금액, 견적]) => { const 내 = 표.get(id);
+        if(!내){ 표.set(id, { id, 견적: 견적 || '', 고객: 금액 ? 이름[견적] || '' : '', 날짜, 금액 }); 바뀜 = true; }
+        else if(!금액 && 내.금액){ 내.금액 = 0; 내.고객 = ''; 바뀜 = true; } });
+      if(바뀜 && !매출저장([...표.values()])) return false;
+      const 덜감 = !보냄 && 전부().length > 0;   // 창구엔 켜져 있는데 이 휴대폰은 몰랐음 → 이 휴대폰 것도 보냄
+      보관.set(백업칸(), {켬: true}); 백업글 = 덜감 ? '' : '마지막 백업 ' + new Date().toLocaleString('ko-KR', {month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
+      if(덜감) 맞추기();
+      if(바뀜 && window.견적기록그리기) 견적기록그리기();
+    } else { 보관.set(백업칸(), {켬: false}); 백업글 = ''; }
+    백업표시(); if(!$('v-stats').hidden) 그리기();
+    return true;
+  }
+  $('tBackBtn').onclick = async () => {
+    const b = $('tBackBtn'), 켬 = 백업켬();
+    if(켬 && !b.dataset.ok){ b.dataset.ok = '1'; b.textContent = '방사몰에 저장된 백업을 지우고 끄기'; setTimeout(() => { if(b.dataset.ok){ delete b.dataset.ok; 백업표시(); } }, 5000); return; }
+    delete b.dataset.ok; b.disabled = true; b.textContent = 켬 ? '끄는 중…' : '켜는 중…';
+    const 됨 = await 맞추기(켬 ? {끄기:true} : {켜기:true});
+    b.disabled = false; 백업표시();
+    if(됨) 토스트(켬 ? '자동 백업을 껐어요. 방사몰에 있던 백업은 지웠어요' : '자동 백업을 켰어요');
+    else if(!켬) 토스트('켜지 못했어요. 잠시 뒤 다시 눌러 주세요');
+  };
 
   // ── 결제 받음 넣기 ──
   let 넣는견적 = null;
@@ -25,6 +79,7 @@
     $('pInfo').textContent = r ? r.고객 + ' 님 견적 ' + 원(r.합계) + (받음 ? ' · 지금까지 받은 금액 ' + 원(받음) : '') : '견적서 없이 받은 금액도 넣을 수 있어요.';
     $('pNameBox').hidden = !!r; $('pName').value = '';
     $('pAmt').value = 남음 ? 쉼(남음) : ''; $('pDate').value = 오늘(); $('pDate').max = 오늘();
+    $('pBack').hidden = 백업켬() !== false; $('pBackC').checked = false;
     $('pErr').hidden = true; $('pWrap').hidden = false;
     if(!r) setTimeout(() => $('pName').focus(), 60);
   }
@@ -37,10 +92,12 @@
     const 금액 = 숫($('pAmt').value), 날짜 = $('pDate').value;
     const 오류 = !금액 ? '받은 금액을 넣어 주세요.' : !/^\d{4}-\d{2}-\d{2}$/.test(날짜) ? '받은 날짜를 골라 주세요.' : 날짜 > 오늘() ? '받은 날짜가 오늘보다 뒤예요.' : '';
     if(오류){ $('pErr').textContent = 오류; $('pErr').hidden = false; 소리('error'); return; }
-    const a = 매출들();
+    const a = 전부();
     a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 견적: 넣는견적 ? 넣는견적.번호 : '', 고객: 넣는견적 ? 넣는견적.고객 : $('pName').value.trim(), 날짜, 금액 });
     if(!매출저장(a)) return;
+    const 켜기 = !$('pBack').hidden && $('pBackC').checked;
     닫기(); 소리('add'); 토스트('매출에 넣었어요. 통계에서 볼 수 있어요');
+    if(켜기) 맞추기({켜기:true}).then(됨 => { 토스트(됨 ? '자동 백업을 켰어요' : '자동 백업을 켜지 못했어요. 통계 탭에서 다시 켜 주세요'); }); else if(백업켬()) 맞추기();
     if(넣는견적) window.견적기록그리기(); else { 때맞추기(날짜); }
     if(!$('v-stats').hidden) 그리기();
   };
@@ -113,7 +170,9 @@
   $('tAdd').onclick = () => 열기(null);
   $('tSales').addEventListener('click', e => { const b = e.target.closest('button[data-del]'); if(!b) return;
     if(!b.dataset.ok){ b.dataset.ok = '1'; b.textContent = '정말 지우기'; setTimeout(() => { if(b.isConnected){ delete b.dataset.ok; b.textContent = '지우기'; } }, 4000); return; }   // 잘못 눌러 지우지 않게 두 번
-    if(매출저장(매출들().filter(x => x.id !== b.dataset.del))){ 토스트('지웠어요'); 그리기(); } });
+    if(매출저장(전부().map(x => x.id === b.dataset.del ? { id: x.id, 견적: x.견적, 고객: '', 날짜: x.날짜, 금액: 0 } : x))){ 토스트('지웠어요'); 그리기(); if(백업켬()) 맞추기(); } });
 
-  window.통계 = { 보이기(){ 때맞추기(오늘()); 단위 = '월'; 주문받기(); }, 결제넣기: 열기, 받은돈 };
+  window.통계 = { 보이기(){ 때맞추기(오늘()); 단위 = '월'; 백업표시(); 주문받기(); 맞추기(); },
+    // 계산기를 열 때: 켜 둔 업체는 못 보낸 것 다시 보내기, 처음 여는 휴대폰은 백업이 있는지 확인 (창구가 백업을 모르면 하루 한 번만 물음)
+    열때(){ const 물은날 = 보관.get('sback_ask'); if(백업켬() === false || (백업켬() === null && 물은날 === 오늘())) return; 보관.set('sback_ask', 오늘()); setTimeout(() => 맞추기(), 2500); }, 결제넣기: 열기, 받은돈 };
 })();
