@@ -56,7 +56,7 @@
 
   // 3) 누르는 순간: 모든 단추·링크 (12/23), 수량 +/−, 빠진 옵션 단추(움직임 파일이 없을 때)
   document.addEventListener('click', e => {
-    const b = e.target.closest('button,a,summary,label,input[type=checkbox],input[type=radio],input[type=file]');
+    const b = e.target.closest('button,a,summary,label,td.cell,input[type=checkbox],input[type=radio],input[type=file]');
     if (!b || b.disabled || b.id === 'sfx-mute') return;   // 소리 단추는 스스로 소리를 냄
     if (b.tagName === 'LABEL' && !b.querySelector('input[type=checkbox],input[type=radio],input[type=file]')) return;   // 글 칸 이름을 누른 것은 조용히
     if (b.id === 'qplus' || (b.dataset.d && +b.dataset.d > 0)) 소리('plus');
