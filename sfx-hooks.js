@@ -3,7 +3,7 @@
    넣는 법: index.html 맨 끝 </body> 바로 앞에 (움직임 파일과 순서 상관없음)
      <script src="sfx.js"></script><script src="sfx-hooks.js"></script>
    소리를 내는 순간
-     옵션·제품 누름 → tap   수량 +/− → plus/minus   금액 나옴·바뀜 → price
+     모든 단추·링크 누름 → tap   글자 치기 → plus, 지우기 → minus   수량 +/− → plus/minus   금액 나옴·바뀜 → price
      주문 목록 담기 → add    주문 보내기 완료·견적서 완성 → done
      빠진 옵션·주문 오류 → error
    화면 맨 위 오른쪽에 소리 켜기/끄기 단추를 붙입니다(다음에 열어도 기억). */
@@ -54,14 +54,23 @@
   let 빠짐들음 = 0;
   document.addEventListener('bsm:cue', e => { if (e.detail && e.detail.name === 'missing') { 빠짐들음 = Date.now(); 소리('error'); } });
 
-  // 3) 누르는 순간: 옵션·제품 단추, 수량 +/−, 빠진 옵션 단추(움직임 파일이 없을 때)
+  // 3) 누르는 순간: 모든 단추·링크 (12/23), 수량 +/−, 빠진 옵션 단추(움직임 파일이 없을 때)
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const b = e.target.closest('button,a,summary,label,input[type=checkbox],input[type=radio],input[type=file]');
+    if (!b || b.disabled || b.id === 'sfx-mute') return;   // 소리 단추는 스스로 소리를 냄
+    if (b.tagName === 'LABEL' && !b.querySelector('input[type=checkbox],input[type=radio],input[type=file]')) return;   // 글 칸 이름을 누른 것은 조용히
     if (b.id === 'qplus' || (b.dataset.d && +b.dataset.d > 0)) 소리('plus');
     else if (b.id === 'qminus' || (b.dataset.d && +b.dataset.d < 0)) 소리('minus');
-    else if (b.classList.contains('chip')) 소리('tap');
     else if (b.dataset.act === 'goopt') setTimeout(() => { if (Date.now() - 빠짐들음 > 300) 소리('error'); }, 60);
+    else 소리('tap');
   }, true);
+
+  // 모든 단추·링크·체크·고르기, 글자 치기 (12/23 전무님): 칠 때 '삑', 지울 때 낮은 '삑'. 사람이 직접 친 것만 (화면이 스스로 채우는 칸은 조용히)
+  document.addEventListener('input', e => {
+    const t = e.target; if (!e.isTrusted || !t.matches || !t.matches('input,textarea') || /^(checkbox|radio|file|range)$/.test(t.type)) return;
+    소리(/^delete/.test(e.inputType || '') ? 'minus' : 'plus');
+  }, true);
+  document.addEventListener('change', e => { if (e.isTrusted && e.target.matches && e.target.matches('select')) 소리('tap'); }, true);
 
   // 4) 주문 목록에 담김: 목록 개수가 늘 때
   const 목록 = $('cart');

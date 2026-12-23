@@ -1,11 +1,11 @@
 /* 원가계산기 움직임 B 착착 + 효과음 C 계산기 (전무님 요청 2026-12-21: "모션, 효과음 잘 됐으니깐 원가계산기에도 적용해줘")
    방사몰계산기와 같은 움직임·소리를 원가계산기 화면에 맞춰 붙입니다. 원가계산기 본문 코드는 고치지 않습니다.
    넣는 법: cost/index.html 맨 끝 </body> 바로 앞에
-     <link rel="stylesheet" href="motion-cost.css?v=1"><script src="../sfx.js"></script><script src="motion-sfx-cost.js?v=1"></script>
+     <link rel="stylesheet" href="motion-cost.css?v=1"><script src="../sfx.js"></script><script src="motion-sfx-cost.js?v=2"></script>
    - 금액 숫자: 바뀐 자릿수만 계산기 숫자판처럼 돌아감 (0.16초, 끝나면 원래 글자로 되돌림)
    - 계산 완료 도장: 매입 단가가 처음 나온 순간 1.5초
    - 담기: 담은 치수 목록이 늘면 아래 막대가 한 번 튀고 "착" 소리
-   - 소리 (방사몰계산기와 같게): 칩 누름 딸깍, 수량 +/−, 금액 나옴·바뀜, 담기, 견적서 완성, 오류. 머리글에 소리 켜기/끄기 단추 */
+   - 소리 (방사몰계산기와 같게): 모든 단추 누름·글자 치기 삑(12/23), 수량 +/−, 금액 나옴·바뀜, 담기, 견적서 완성, 오류. 머리글에 소리 켜기/끄기 단추 */
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
@@ -104,11 +104,20 @@
 
   // ── 누르는 소리 ──
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b || b.disabled) return;
+    const b = e.target.closest('button,a,summary,label,input[type=checkbox],input[type=radio],input[type=file]');
+    if(!b || b.disabled || b.id === 'sfx-mute') return;   // 소리 단추는 스스로 소리를 냄
+    if(b.tagName === 'LABEL' && !b.querySelector('input[type=checkbox],input[type=radio],input[type=file]')) return;
     if(b.id === 'qPlus') 소리('plus');
     else if(b.id === 'qMinus') 소리('minus');
-    else if(b.classList.contains('chip')) 소리('tap');
+    else 소리('tap');
   }, true);
+
+  // 모든 단추·링크·체크·고르기, 글자 치기 (12/23 전무님): 칠 때 '삑', 지울 때 낮은 '삑'. 사람이 직접 친 것만 (화면이 스스로 채우는 칸은 조용히)
+  document.addEventListener('input', e => {
+    const t = e.target; if (!e.isTrusted || !t.matches || !t.matches('input,textarea') || /^(checkbox|radio|file|range)$/.test(t.type)) return;
+    소리(/^delete/.test(e.inputType || '') ? 'minus' : 'plus');
+  }, true);
+  document.addEventListener('change', e => { if (e.isTrusted && e.target.matches && e.target.matches('select')) 소리('tap'); }, true);
 
   // ── 견적서 완성 → done, 오류 → error ──
   function 보이면(id, n){
