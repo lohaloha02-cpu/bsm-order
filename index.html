@@ -250,6 +250,7 @@
   /* ── 방사몰계산기: 탭 · 견적 기록 · 내 주문 · 설정 · 내 고객 견적서 ── */
   .tabs{position:sticky; top:51px; z-index:4; background:var(--bg); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; max-width:1080px; margin:0 auto; padding:10px 14px 8px}
   .tabs button{font:inherit; font-size:14px; font-weight:500; min-height:44px; border:0; border-radius:12px; background:#FFF4C2; color:#3a3a3a; cursor:pointer; box-shadow:inset 0 0 0 1px #F2DD86; white-space:nowrap}
+  .tabs .tsub{font-size:.86em}
   .tabs button[aria-selected="true"]{background:var(--ink); color:var(--yellow); font-weight:700; box-shadow:none}
   @media (min-width:900px){ .tabs{top:57px} }
   .view{max-width:720px; margin:8px auto 0; display:grid; gap:14px}
@@ -381,7 +382,7 @@
   .tabs{display:flex}
   .tabs[hidden]{display:none}
   .tabs button{flex:1 1 auto; padding:0 6px}
-  @media (max-width:420px){ .tabs{gap:4px; padding:10px 10px 8px} .tabs button{font-size:12.5px; padding:0 3px} }
+  @media (max-width:420px){ .tabs{gap:4px; padding:10px 10px 8px} .tabs button{font-size:12.5px; padding:0 3px; white-space:normal; line-height:1.2} .tabs .tsub{display:block; font-size:10.5px} }
   /* 통계 (12/23) */
   .t-nav{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px}
   .t-nav b{font-size:18px}
@@ -556,7 +557,7 @@
 </header>
 <nav class="tabs" id="tabs" hidden role="tablist" aria-label="방사몰계산기 메뉴">
   <button type="button" role="tab" data-v="calc" aria-selected="true">계산·주문</button>
-  <button type="button" role="tab" data-v="find" aria-selected="false">상품 찾기</button>
+  <button type="button" role="tab" data-v="find" aria-selected="false">상품찾기 <span class="tsub">(가격비교)</span></button>
   <button type="button" role="tab" data-v="quotes" aria-selected="false">견적 기록</button>
   <button type="button" role="tab" data-v="orders" aria-selected="false">내 주문</button>
   <button type="button" role="tab" data-v="stats" aria-selected="false">통계</button>
@@ -2753,23 +2754,28 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   const 비교표 = {
     '안전방범망': { 칸: [['제일','제일캐노피'], ['WATA','WATA대현상공'], ['메쉬원','메쉬원']], 줄: ['0.4-16','0.4-20','0.6-16','0.7-14'].map(s => ({ 이름: s.replace('-', 'T · ') + '메쉬', 칸: { 제일: ['안전방범망_제일_' + s], WATA: ['안전방범망_WATA_' + s], 메쉬원: ['안전방범망_메쉬원_' + s] } })) },
     '롤방충망': { 칸: [['해피창','해피창'], ['아마존','아마존'], ['인익스','인익스']], 키: { 해피창: '롤방충망_해피창', 아마존: '롤방충망_아마존', 인익스: '롤방충망_인익스' }, 망옵션: true },
+    '루버방충망': { 칸: [['해피창','해피창'], ['인익스','인익스']], 키: { 해피창: '루버방충망_해피창', 인익스: '루버방충망_인익스' }, 망옵션: true },
     '자바라주름': { 칸: [['집앤존','집앤존'], ['신우건업','신우건업']], 줄: ['편개','양개'].map(f => ({ 이름: '기본 방충망 · ' + f, 칸: { 집앤존: ['자바라_집앤존_주름', {형태: f}], 신우건업: ['자바라_신우건업_기본망', {형태: f}] } })) },
   };
   // 옵션 기본값: 같게 맞출 프레임색상 + 흔히 쓰는 값, 없으면 첫 값
   const 선호 = { 망색상: /블랙/, 조립선택: /미조립/, 타입: /4면스위치/, 종류: /내부/, 미세망추가: /없음/, 선택옵션: /없음/, '손잡이 잠금장치': /없음/, 감속기: /없음/, 'PJ(내부) 피스 타공': /없음/, 도어클로저커버: /없음/ };
+  let 없는색 = false;
   function 기본옵션(p, 덮어){
     const o = {};
     (p.옵션 || []).forEach(d => {
       if(d.입력 || !d.선택값 || !d.선택값.length) return;
-      const v = d.선택값, re = d.이름 === '프레임색상' ? new RegExp(F.cmp.frame) : 선호[d.이름];
-      o[d.이름] = (re && v.find(x => re.test(x))) || v[0];
+      const 색칸 = d.이름 === '프레임색상' || d.이름 === '색상';
+      const v = d.선택값, re = 색칸 ? new RegExp(F.cmp.frame) : 선호[d.이름];
+      const 고른 = re && v.find(x => re.test(x));
+      if(색칸 && !고른) 없는색 = true;   // 이 제조사엔 고른 프레임 색이 없음 (예: 해피창 루버는 화이트만)
+      o[d.이름] = 고른 || v[0];
     });
     Object.assign(o, 덮어 || {});
     return o;
   }
   // 롤방충망: 망 옵션 이름이 회사마다 달라 '18메쉬' 같은 이름으로 줄을 맞춤
-  function 롤줄들(){
-    const 표 = 비교표['롤방충망'], 줄 = new Map();
+  function 메쉬줄들(표){
+    const 줄 = new Map();
     표.칸.forEach(([k]) => {
       const p = st.products.find(x => x.제품키 === 표.키[k]); if(!p) return;
       const d = (p.옵션 || []).find(o => /^망(종류|선택)/.test(o.이름)); if(!d || !d.선택값) return;
@@ -2787,24 +2793,28 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
     const C = F.cmp, 표 = 비교표[C.p]; if(!표) return;
     const w = +C.w, h = +C.h;
     if(!(w > 0 && h > 0)){ F.cmpRes = { 안내: '가로·세로를 넣어 주세요.' }; 비교그리기(); return; }
-    const 줄 = 표.망옵션 ? 롤줄들() : 표.줄;
+    const 줄 = 표.망옵션 ? 메쉬줄들(표) : 표.줄;
     const 칸목록 = [];
     줄.forEach((r, i) => 표.칸.forEach(([k]) => {
       const c = r.칸[k]; if(!c) return;
       const p = st.products.find(x => x.제품키 === c[0]); if(!p) return;
-      칸목록.push({ i, k, 제품키: c[0], 옵션: 기본옵션(p, c[1]) });
+      없는색 = false;
+      const 옵션 = 기본옵션(p, c[1]);
+      칸목록.push({ i, k, 제품키: c[0], 옵션, 색없음: 없는색 });
     }));
     const my = ++F.cmpSeq;
     F.cmpRes = { 계산중: true, 줄 }; 비교그리기();
     try{
-      const r = await ask({요청:'판매가', 품목: 칸목록.map(x => ({ 제품키: x.제품키, 가로: w, 세로: h, 옵션: x.옵션, 수량: C.q }))});
+      const 보낼 = 칸목록.filter(x => !x.색없음);
+      const r = 보낼.length ? await ask({요청:'판매가', 품목: 보낼.map(x => ({ 제품키: x.제품키, 가로: w, 세로: h, 옵션: x.옵션, 수량: C.q }))}) : {품목: []};
       if(my !== F.cmpSeq) return;
-      칸목록.forEach((x, j) => x.r = (r.품목 || [])[j] || null);
+      보낼.forEach((x, j) => x.r = (r.품목 || [])[j] || null);
+      칸목록.forEach(x => { if(x.색없음) x.r = { 상태: '색 없음' }; });
       F.cmpRes = { 줄, 칸목록, w, h, q: C.q };
     }catch(e){ if(my === F.cmpSeq) F.cmpRes = { 안내: '연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요.' }; }
     비교그리기();
   }
-  const 상태글 = { '최소 미만': '너무 작아요', '최대 초과': '너무 커요', '제작 불가': '제작 불가', '사이즈 불가': '이 치수 불가' };
+  const 상태글 = { '최소 미만': '너무 작아요', '최대 초과': '너무 커요', '제작 불가': '제작 불가', '사이즈 불가': '이 치수 불가', '색 없음': '이 색 없음' };
   function 비교그리기(){
     const C = F.cmp, box = $('f-cmp'), 표 = 비교표[C.p];
     let html = `<div class="frow"><div class="fl">제품</div><div class="chips sm">` +
