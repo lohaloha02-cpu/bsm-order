@@ -692,11 +692,11 @@
     <div class="flay">
       <section class="card" id="f-card">
         <div class="seg" role="tablist" aria-label="상품 찾기 방법">
-          <button type="button" role="tab" data-fm="all" aria-selected="true">전체 상품 검색</button>
-          <button type="button" role="tab" data-fm="mesh" aria-selected="false">방충망 망 단가</button>
-          <button type="button" role="tab" data-fm="cmp" aria-selected="false">제조사 가격 비교</button>
+          <button type="button" role="tab" data-fm="mesh" aria-selected="true">방충망</button>
+          <button type="button" role="tab" data-fm="cmp" aria-selected="false">주문제작</button>
+          <button type="button" role="tab" data-fm="all" aria-selected="false">부자재 찾기</button>
         </div>
-        <div id="f-all">
+        <div id="f-all" hidden>
           <div class="srch">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
             <input id="f-q" type="search" autocomplete="off" placeholder="제품 이름·규격으로 찾기 (예: 풍지판, 모헤어, 24x24)" aria-label="상품 찾기">
@@ -706,7 +706,7 @@
           <div class="chips sm" id="f-cats" style="margin-top:12px" role="group" aria-label="분류"></div>
           <div id="f-list"></div>
         </div>
-        <div id="f-mesh" hidden></div>
+        <div id="f-mesh"></div>
         <div id="f-cmp" hidden></div>
       </section>
       <aside class="fsum" id="f-sum" aria-live="polite"></aside>
@@ -2570,7 +2570,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
 // 3) 제조사 가격 비교: 치수를 한 번 넣으면 같은 규격 제품을 제조사별로 (주문제작은 판매가 창구 '판매가'로 계산)
 // 담은 일반 상품은 주문 목록에 {품목코드, 상품명, 옵션글, 수량, 판매가, 금액} 으로 들어가고, 접수 때 창구가 다시 계산함
 (function(){
-  const F = { mode:'all', goods:null, err:'', cat:'전체', q:'', open:new Set(), qty:{}, mesh:{}, cmp:{p:'안전방범망', w:'1000', h:'2000', q:1, frame:'화이트'}, cmpRes:null, cmpSeq:0 };
+  const F = { mode:'mesh', goods:null, err:'', cat:'전체', q:'', open:new Set(), qty:{}, mesh:{}, cmp:{p:'안전방범망', w:'1000', h:'2000', q:1, frame:'화이트'}, cmpRes:null, cmpSeq:0 };
   const 표시가 = n => won(n);
   // ── 분류 (12/15 전무님 허락: 분류는 계산기가 이름으로 나눔) ──
   const 분류규칙 = [
