@@ -245,8 +245,24 @@
   .qgrid{display:grid; grid-template-columns:1fr 1.6fr; gap:10px}
   .qgrid .qlab{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   #qMemo{font-size:17px; padding-right:14px}
-  .qsum{margin:10px 0 0; font-size:14px; color:var(--muted)}
-  .qsum b{color:var(--text)}
+  /* 합계 카드: 합계 금액·공급가액·부가세·마진 합계를 크게 (금액이 길면 --n 글자 수에 맞춰 줄어듦) */
+  .tot{margin-top:16px; background:#2B2B2B; color:#fff; border-radius:18px; padding:18px 18px 16px}
+  .tot[hidden]{display:none}
+  .tot .in{container-type:inline-size}
+  .tot em{font-style:normal; font-size:13px; color:#BDBDBD; font-weight:400}
+  .tot .l,.tot .r{display:flex; justify-content:space-between; align-items:baseline; gap:8px; white-space:nowrap}
+  .tot .l{font-size:16px; font-weight:500}
+  .tot .v{margin:2px 0 12px; font-size:32px; line-height:1.2; font-weight:700; color:#FFD42F; text-align:right; letter-spacing:-.03em; white-space:nowrap}
+  .tot .r{padding:5px 0; font-size:16px; color:#E6E6E6}
+  .tot .r b{font-size:21px; color:#fff; letter-spacing:-.02em}
+  .tot .m{display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid #4A4A4A; margin-top:10px; padding-top:13px; font-size:16px; font-weight:500; line-height:1.35; white-space:nowrap}
+  .tot .m em{display:block}
+  .tot .m b{font-size:22px; color:#7FE0A0; letter-spacing:-.03em}
+  .tot .m b.minus{color:#FF9C85}
+  @supports (width:1cqw){
+    .tot .v{font-size:min(42px, calc(100cqw / (var(--n) * .64)))}
+    .tot .m b{font-size:min(32px, calc((100cqw - 108px) / (var(--n) * .64)))}
+  }
   .qerr{margin:12px 0 0; color:var(--warn); font-size:14px; font-weight:500}
   .qgo{display:block; width:100%; margin-top:16px; font:inherit; font-size:18px; font-weight:700; border:0; border-radius:14px; padding:15px; background:var(--yellow); color:#1E1E1E; cursor:pointer}
   .qgo.dark{background:var(--ink); color:#fff}
@@ -266,7 +282,7 @@
   html[data-theme="dark"] .same-btn{border-color:var(--yellow)}
   .margin.inq{margin-top:18px; box-shadow:none; background:var(--soft); border:0; padding:14px}
   .margin.inq .mode .chip{background:var(--card)}
-  .margin.inq .mode .chip[aria-pressed="true"]{background:var(--ink, #2B2B2B)}
+  .margin.inq .mode .chip[aria-pressed="true"]{background:var(--chip-on-bg)}
   .margin.inq .field input{background:var(--card)}
   #marginBox #sell, #marginBox #mHint, #marginBox #mRate{display:none !important}
   .add-btn{display:block; width:100%; margin-top:18px; border:2px solid var(--ink); background:var(--yellow); color:#1E1E1E; font:inherit; font-size:17px; font-weight:700; padding:14px; border-radius:14px; cursor:pointer}
@@ -426,7 +442,7 @@
         <p class="hint" id="mHint">마진을 넣으면 판매가가 나옵니다.</p>
       </section>
       <div id="qRows"></div>
-      <p class="qsum" id="qSum"></p>
+      <div class="tot" id="qSum" hidden></div>
       <label class="qlab" for="qMemo">비고 (안 써도 돼요)</label>
       <div class="field"><input id="qMemo" placeholder="예: 설치비 포함" autocomplete="off" maxlength="80"></div>
       <p class="qerr" id="qErr" hidden></p>
@@ -1089,16 +1105,18 @@
   });
   var 견품 = [];
   function 합계표시() {
-    var 공급 = 0, 빠짐 = false;
+    var 공급 = 0, 원합 = 0, 빠짐 = false;
     견품.forEach(function (it, i) {
       var q = 숫자만($('qQ' + i).value), p = 숫자만($('qP' + i).value);
       $('qR' + i).textContent = p ? '1개당 마진 ' + 원(p - it.원가) + ' · 마진율 ' + 율(p, it.원가) + '%' : '';
-      if (!q || !p) 빠짐 = true; else 공급 += q * p;
+      if (!q || !p) 빠짐 = true; else { 공급 += q * p; 원합 += q * it.원가; }
     });
-    if (!견품.length || 빠짐) { $('qSum').innerHTML = ''; return; }
-    if (견.부가 === '없이') { $('qSum').innerHTML = '<b>합계 ' + 원(공급) + '</b> (부가세 없이)'; return; }
-    var 부 = 반올림_(공급 * 0.1);
-    $('qSum').innerHTML = '공급가액 ' + 원(공급) + ' · 부가세 ' + 원(부) + ' · <b>합계 ' + 원(공급 + 부) + '</b>';
+    $('qSum').hidden = !견품.length || 빠짐;
+    if ($('qSum').hidden) return;
+    var 없이 = 견.부가 === '없이', 부 = 없이 ? 0 : 반올림_(공급 * 0.1), 합 = 원(공급 + 부), 마진 = 공급 - 원합, 마진글 = 원(마진);
+    $('qSum').innerHTML = '<div class="in"><div class="l"><span>합계 금액</span><em>' + (없이 ? '부가세 없이' : '부가세 포함') + '</em></div><div class="v" style="--n:' + 합.length + '">' + 합 + '</div>' +
+      (없이 ? '' : '<div class="r"><span>공급가액</span><b>' + 원(공급) + '</b></div><div class="r"><span>부가세</span><b>' + 원(부) + '</b></div>') +
+      '<div class="m"><span>마진 합계<em>마진율 ' + 율(공급, 원합) + '%</em><em>부가세 별도</em></span><b' + (마진 < 0 ? ' class="minus"' : '') + ' style="--n:' + 마진글.length + '">' + 마진글 + '</b></div></div>';
   }
   $('qRows').addEventListener('input', function (e) {
     var el = e.target; if (!el || el.tagName !== 'INPUT') return;
