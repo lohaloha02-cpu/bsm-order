@@ -419,13 +419,6 @@
   #v-find{max-width:1080px}
   .flay{display:grid; gap:14px}
   .flay > *{min-width:0}
-  @media (max-width:600px){
-    .pt{font-size:13px} .pt th,.pt td{padding:9px 5px} .pt th{font-size:12px; white-space:normal}
-    .pt td{white-space:normal} .pt td .bp{white-space:nowrap} .pt td:first-child{position:sticky; left:0; background:#fff; z-index:1; min-width:76px}
-    .pt .best .bp::before{display:block; width:max-content; margin:0 0 3px auto; font-size:10px}
-    .pt .sale{white-space:normal; margin-left:0}
-    .pt .pc{display:none} .pt td:first-child{white-space:normal} .pt .was{display:none}
-  }
   @media (min-width:900px){ .flay{grid-template-columns:minmax(0,1fr) 330px; align-items:start; gap:18px} .fsum{position:sticky; top:118px} }
   .seg{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--soft); padding:5px; border-radius:14px; margin:0 0 18px}
   .seg button{font:inherit; font-size:15px; border:0; background:none; border-radius:10px; min-height:46px; color:var(--muted); cursor:pointer; white-space:nowrap; padding:0 2px}
@@ -483,6 +476,15 @@
   .pt td.cell{cursor:pointer}
   .pt td.cell:hover{box-shadow:inset 0 0 0 2px var(--ink)}
   .pt .sale{font-size:11px; padding:3px 6px}
+  /* 휴대폰 표: 위의 기본 모양보다 뒤에 있어야 적용됨 (앞에 있어서 안 먹고 셋째 제조사가 잘려 보이던 것 고침, 12/30) */
+  @media (max-width:600px){
+    .pt{font-size:13px} .pt th,.pt td{padding:9px 5px} .pt th{font-size:12px; white-space:normal}
+    .pt td{white-space:normal} .pt td .bp{white-space:nowrap} .pt td:first-child{position:sticky; left:0; background:#fff; z-index:1; min-width:76px}
+    .pt .best .bp::before{display:block; width:max-content; margin:0 0 3px auto; font-size:10px}
+    .pt .sale{white-space:normal; margin-left:0}
+    .pt .pc{display:none} .pt td:first-child{white-space:normal} .pt .was{display:none}
+  }
+  @media (max-width:430px){ .pt th,.pt td{padding:9px 3px} .pt td{word-break:keep-all} .pt td .bp{font-size:12.5px; letter-spacing:-.03em} .pt td .diff{font-size:11px; letter-spacing:-.03em} .pt td:first-child{min-width:56px; font-size:12.5px} }
   .fnote{font-size:13px; color:var(--muted); margin:12px 0 0; line-height:1.6}
   .fdim{display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end}
   .fdim .field input{font-size:19px; padding:11px 40px 11px 12px}
@@ -994,7 +996,7 @@ function 품절새로(){
     if(!바뀜 || !st.products.length) return;
     if(st.key && 품절인가(st.key)){ st.key = null; st.optDefs = []; st.opt = {}; st.same = false; st.형태 = null; st.editIdx = null; renderOpts(); schedule(); 품절안내(); }
     renderCats(); if(st.cat){ renderMakers(); renderModels(); }
-    renderCart();
+    renderCart(); window.비교표새로 && 비교표새로();
   });
 }
 
@@ -1236,7 +1238,8 @@ $('w').addEventListener('input', e => { const 전 = 스위치보임(); st.w = di
 $('h').addEventListener('input', e => { st.h = digits(e.target); 치는칸 = 'h'; schedule(); });
 function setQ(n){ n = Math.max(1, Math.min(999, n || 1)); st.q = n; $('q').value = n; schedule(); }
 $('q').addEventListener('input', e => { const v = digits(e.target); if(v){ st.q = Math.min(999, +v); 치는칸 = 'q'; schedule(); } });
-$('q').addEventListener('blur', () => setQ(+$('q').value));
+// 숫자가 그대로면 다시 그리지 않음: 수량을 치고 바로 '담기'를 누를 때 단추가 새로 그려져 첫 번째 누름이 사라지던 것 고침 (12/30)
+$('q').addEventListener('blur', () => { const n = Math.max(1, Math.min(999, +$('q').value || 1)); if(n === st.q) $('q').value = n; else setQ(n); });
 $('qminus').addEventListener('click', () => setQ(st.q - 1));
 $('qplus').addEventListener('click', () => setQ(st.q + 1));
 
@@ -2625,6 +2628,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
       (st.cart.length ? `<button type="button" class="btn" data-f="tocart">주문 목록 보기 · 견적서 · 주문</button>` : `<p class="e">여기서 담은 상품도 계산·주문의 주문 목록에 같이 들어가요.</p>`);
   }
   window.상품찾기합계 = 합계그리기;
+  window.비교표새로 = 비교결과그리기;
 
   // ── 1. 전체 상품 검색 ──
   const 낱말 = s => String(s || '').toLowerCase().replace(/[×*]/g, 'x').replace(/\s+/g, '');
@@ -2792,7 +2796,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
   async function 비교계산(){
     const C = F.cmp, 표 = 비교표[C.p]; if(!표) return;
     const w = +C.w, h = +C.h;
-    if(!(w > 0 && h > 0)){ F.cmpRes = { 안내: '가로·세로를 넣어 주세요.' }; 비교그리기(); return; }
+    if(!(w > 0 && h > 0)){ F.cmpRes = { 안내: '가로·세로를 넣어 주세요.' }; 비교결과그리기(); return; }
     const 줄 = 표.망옵션 ? 메쉬줄들(표) : 표.줄;
     const 칸목록 = [];
     줄.forEach((r, i) => 표.칸.forEach(([k]) => {
@@ -2803,7 +2807,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
       칸목록.push({ i, k, 제품키: c[0], 옵션, 색없음: 없는색 });
     }));
     const my = ++F.cmpSeq;
-    F.cmpRes = { 계산중: true, 줄 }; 비교그리기();
+    F.cmpRes = { 계산중: true, 줄 }; 비교결과그리기();
     try{
       const 보낼 = 칸목록.filter(x => !x.색없음);
       const r = 보낼.length ? await ask({요청:'판매가', 품목: 보낼.map(x => ({ 제품키: x.제품키, 가로: w, 세로: h, 옵션: x.옵션, 수량: C.q }))}) : {품목: []};
@@ -2812,7 +2816,7 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
       칸목록.forEach(x => { if(x.색없음) x.r = { 상태: '색 없음' }; });
       F.cmpRes = { 줄, 칸목록, w, h, q: C.q };
     }catch(e){ if(my === F.cmpSeq) F.cmpRes = { 안내: '연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요.' }; }
-    비교그리기();
+    비교결과그리기();
   }
   const 상태글 = { '최소 미만': '너무 작아요', '최대 초과': '너무 커요', '제작 불가': '제작 불가', '사이즈 불가': '이 치수 불가', '색 없음': '이 색 없음' };
   function 비교그리기(){
@@ -2827,6 +2831,18 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
     html += `<div class="frow" style="border-bottom:0"><div class="fl">프레임 색</div><div><div class="chips sm">` +
       ['화이트','블랙'].map(v => `<button type="button" class="chip" data-f="cf" data-v="${v}" aria-pressed="${v === C.frame}">${v}</button>`).join('') +
       `</div><p class="hint">제조사 모두 같은 색으로 계산해요. 나머지 옵션은 기본값(없음·미조립·4면스위치 등)으로 계산해요.</p></div></div>`;
+    html += '<div id="fc-res"></div>';
+    box.innerHTML = html;
+    비교결과그리기();
+    const 다시 = () => { clearTimeout(비교시계); 비교시계 = setTimeout(비교계산, 400); };
+    ['fc-w','fc-h'].forEach(id => $(id).addEventListener('input', e => { const v = digits(e.target); if(id === 'fc-w') C.w = v; else C.h = v; 다시(); }));
+    $('fc-q').addEventListener('input', e => { C.q = Math.max(1, Math.min(999, +digits(e.target) || 1)); 다시(); });
+  }
+  // 결과 표만 다시 그림: 치수를 치는 중에 입력 칸이 새로 그려져 커서(휴대폰 자판)가 사라지지 않게 (12/30)
+  function 비교결과그리기(){
+    const box = $('fc-res'); if(!box) return;
+    const C = F.cmp, 표 = 비교표[C.p];
+    let html = '';
     const R = F.cmpRes;
     if(!R) html += '';
     else if(R.안내) html += `<p class="fnote" style="color:var(--warn)">${esc(R.안내)}</p>`;
@@ -2836,10 +2852,11 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
       html += '<div class="ptw"><table class="pt"><tr><th>규격</th>' + 표.칸.map(([k, n]) => `<th><span class="pc">${esc(n)}</span><span class="mo">${esc(k)}</span></th>`).join('') + '</tr>';
       R.줄.forEach((r, i) => {
         const 칸 = 표.칸.map(([k]) => R.칸목록.find(x => x.i === i && x.k === k));
-        const ok = 칸.filter(x => x && x.r && x.r.상태 === 'ok').map(x => x.r.금액), lo = Math.min(...ok);
+        const ok = 칸.filter(x => x && !품절인가(x.제품키) && x.r && x.r.상태 === 'ok').map(x => x.r.금액), lo = Math.min(...ok);
         if(!칸.some(Boolean)) return;
         html += `<tr><td>${esc(r.이름)}</td>` + 칸.map(x => {
           if(!x) return '<td class="none"><span class="pc">이 규격 </span>없음</td>';
+          if(품절인가(x.제품키)) return '<td class="none">품절</td>';
           if(!x.r || x.r.상태 !== 'ok') return `<td class="none">${esc(상태글[x.r && x.r.상태] || '계산 안 됨')}</td>`;
           const 최저 = ok.length > 1 && x.r.금액 === lo, j = R.칸목록.indexOf(x);
           const 할인 = x.r.정가 > x.r.판매가 && x.r.할인 ? `<span class="diff"><span class="was">${won(x.r.정가 * R.q)}</span><span class="sale"><span class="pc">${할인글(x.r.할인, true)}</span><span class="mo">${할인글(x.r.할인)}</span></span></span>` : '';
@@ -2849,9 +2866,6 @@ if(열쇠) 제품목록받기().catch(() => {});   // 뒷자리 넣는 동안 �
       html += '</table></div><p class="fnote">· 칸을 누르면 그 제품·치수·옵션 그대로 <b>계산·주문</b>에서 열려 옵션을 마저 고르고 담을 수 있어요.<br>· 제조사마다 따로 있는 옵션(비밀번호키, 미세망 추가 등)은 기본값으로 계산했어요.</p>';
     }
     box.innerHTML = html;
-    const 다시 = () => { clearTimeout(비교시계); 비교시계 = setTimeout(비교계산, 400); };
-    ['fc-w','fc-h'].forEach(id => $(id).addEventListener('input', e => { const v = digits(e.target); if(id === 'fc-w') C.w = v; else C.h = v; 다시(); }));
-    $('fc-q').addEventListener('input', e => { C.q = Math.max(1, Math.min(999, +digits(e.target) || 1)); 다시(); });
   }
   let 비교시계 = null;
 
